@@ -1,0 +1,54 @@
+# DGS Sihirbazı
+
+Dikey Geçiş Sınavı (DGS) için "ÖSYM sihirbazı" tarzı bir web aracı:
+
+- **Puan Hesaplama** — sözel/sayısal net sayısına göre tahmini DGS puanı (SAY / SÖZ / EA).
+- **Puanına Göre Bölüm Bul** — puanını ve ön lisans alanını gir, geçebileceğin ve taban puanını aştığın lisans programlarını gör.
+- **Üniversite & Program Arama** — hangi üniversitede hangi bölüm DGS ile öğrenci alıyor; taban puan, kontenjan, koşullar.
+- **Ön Lisans → Lisans Geçiş Tablosu** — ÖSYM Tablo-2: ön lisans alanından geçilebilecek lisans programları (ve tersi).
+- **Tercih Listem** — beğendiğin programları ekle, sırala, puanınla karşılaştır, metin olarak dışa aktar (tarayıcıda saklanır).
+
+## Teknoloji
+
+React 18 + Vite + TypeScript + React Router. Backend yok — tüm veri
+`public/data/*.json` içinde, tarayıcıda çalışır. Her statik host'a deploy edilir.
+
+## Geliştirme
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # dist/
+npm run preview
+```
+
+## Veri
+
+`public/data/` içindeki JSON'lar **gerçek ÖSYM verisidir**:
+
+- **~7.300 lisans programı** — 2025 DGS yerleştirme sonuçları (taban/tavan puan,
+  kontenjan, yerleşen), 201 üniversite.
+- **~795 ön lisans alanı** ve Tablo-2 geçiş haritası (ana/örgün bölüm).
+- ÖSYM Tablo-1 koşul/açıklama metinleri (Bk. N).
+
+Güncelleme yöntemi (yılda bir), kaynak PDF'ler ve neden YÖK Atlas'tan
+çekilemediği: [`scripts/README.md`](scripts/README.md).
+
+```bash
+npm i -D pdf-parse pdf2json
+npm run data:parse   # scripts/kaynak/*.pdf -> public/data/*.json
+```
+
+## Deploy
+
+- **Vercel / Netlify:** framework "Vite", build `npm run build`, output `dist`.
+  SPA yönlendirmesi için:
+  - Netlify: `public/_redirects` → `/*  /index.html  200`
+  - Vercel: `vercel.json` → rewrites `/(.*)` → `/`
+- **GitHub Pages:** `VITE_BASE=/depo-adi/ npm run build`.
+
+## Sorumluluk reddi
+
+Resmî değildir. Puan hesaplama **tahminidir** — ÖSYM gerçek puanı, o yıl
+sınava giren tüm adayların standart puan dağılımına göre hesaplar. Kesin bilgi
+için [osym.gov.tr](https://www.osym.gov.tr).

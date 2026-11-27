@@ -1,0 +1,19 @@
+node_modules
+dist
+dist-ssr
+*.local
+*.tsbuildinfo
+.DS_Store
+.env
+.env.*
+!.env.example
+
+# ÖSYM ham dosyaları (parser girdileri) – repoya konmaz
+scripts/kaynak/*.pdf
+scripts/kaynak/*.xlsx
+scripts/kaynak/*.xls
+
+# Editör
+.vscode/*
+!.vscode/extensions.json
+.idea
