@@ -17,3 +17,7 @@ scripts/kaynak/*.xls
 .vscode/*
 !.vscode/extensions.json
 .idea
+
+# Claude Code skill'leri – kişisel araç yapılandırması, site kaynağının
+# parçası değil, 1700+ dosya/38MB (demo asset'leri dahil); repoya konmaz.
+.claude/

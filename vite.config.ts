@@ -12,4 +12,10 @@ export default defineConfig({
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
+  server: {
+    // .claude/ içindeki skill dosyaları (demo HTML'leri dahil) dev server'ı
+    // ilgilendirmez; izlemeye/sunmaya dahil etme.
+    watch: { ignored: ["**/.claude/**"] },
+    fs: { deny: [".claude"] },
+  },
 });

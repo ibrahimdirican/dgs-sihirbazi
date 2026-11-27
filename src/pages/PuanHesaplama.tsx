@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { motion, useReducedMotion } from "motion/react";
 import { useVeri } from "@/lib/useVeri";
 import { Hata, Yukleniyor } from "@/components/Durum";
 import { dgsPuanHesapla, type HesaplamaGirdisi } from "@/lib/dgsPuan";
@@ -22,6 +23,7 @@ export default function PuanHesaplama() {
   });
   const [agnoOlcek, setAgnoOlcek] = useState<"dortluk" | "yuzluk">("dortluk");
   const [gonderildi, setGonderildi] = useState(false);
+  const azaltilmisHareket = useReducedMotion();
 
   const soru = veri?.hesaplama.soruSayisi;
 
@@ -156,16 +158,31 @@ export default function PuanHesaplama() {
       {uyari && <div className="durum hata-kutu">{uyari}</div>}
 
       {gonderildi && sonuc && !uyari && (
-        <section className="sonuc">
+        <motion.section
+          className="sonuc"
+          initial={azaltilmisHareket ? false : { opacity: 0, y: 10, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
+        >
           <h2>Tahmini Puanlar</h2>
           <div className="puan-izgara">
-            {(["SAY", "SÖZ", "EA"] as const).map((pt) => (
-              <div key={pt} className="puan-kutu">
+            {(["SAY", "SÖZ", "EA"] as const).map((pt, i) => (
+              <motion.div
+                key={pt}
+                className="puan-kutu"
+                initial={azaltilmisHareket ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.25,
+                  ease: [0.23, 1, 0.32, 1],
+                  delay: azaltilmisHareket ? 0 : 0.08 + i * 0.05,
+                }}
+              >
                 <span className="puan-tur">{tamAd(pt)}</span>
                 <span className="puan-deger">
                   {sonuc.puanlar[pt].toFixed(2)}
                 </span>
-              </div>
+              </motion.div>
             ))}
           </div>
 
@@ -184,7 +201,7 @@ export default function PuanHesaplama() {
             Bu puanla nereye girebileceğini görmek için{" "}
             <Link to="/bolum-bul">Bölüm Bul</Link> sayfasını kullan.
           </p>
-        </section>
+        </motion.section>
       )}
     </>
   );
