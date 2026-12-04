@@ -1,7 +1,9 @@
 import { Link, useRouteError } from "react-router-dom";
+import { useSayfaBasligi } from "@/lib/sayfaBasligi";
 
 export default function Hata() {
   const error = useRouteError();
+  useSayfaBasligi("Sayfa bulunamadı");
   const mesaj =
     error instanceof Error
       ? error.message

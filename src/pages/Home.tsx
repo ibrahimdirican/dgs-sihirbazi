@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { useSayfaBasligi } from "@/lib/sayfaBasligi";
 import { useVeri } from "@/lib/useVeri";
 import { sehirNoktalari } from "@/lib/sehirKonum";
 import SehirPaneli from "@/components/SehirPaneli";
@@ -47,6 +48,7 @@ const asamalar = [
 ];
 
 export default function Home() {
+  useSayfaBasligi();
   const { veri } = useVeri();
   const sahneRef = useRef<HTMLElement>(null);
   const ilerleme = useRef(0);

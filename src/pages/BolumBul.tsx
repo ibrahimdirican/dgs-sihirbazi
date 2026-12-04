@@ -205,6 +205,7 @@ export default function BolumBul() {
         <BosSonuc mesaj="Filtrelere uyan program yok. Kriterleri gevşetmeyi dene." />
       ) : (
         <>
+          <h2 className="gorunmez">Programlar</h2>
           <div className="kart-liste">
             {gorunen.map((p) => (
               <ProgramKarti key={p.kod} program={p} veri={veri} kullaniciPuani={puaniBul(p)} />

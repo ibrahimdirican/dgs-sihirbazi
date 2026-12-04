@@ -145,6 +145,7 @@ export default function Programlar() {
             {filtreli.length.toLocaleString("tr")} program
             {limit < filtreli.length ? ` · ilk ${limit} gösteriliyor` : ""}
           </p>
+          {!gruplu && <h2 className="gorunmez">Programlar</h2>}
           {gruplu ? (
             <GrupluListe programlar={gorunen} veri={veri} />
           ) : (

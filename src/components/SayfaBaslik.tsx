@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useSayfaBasligi } from "@/lib/sayfaBasligi";
 
 interface Props {
   no: string;
@@ -9,6 +10,7 @@ interface Props {
 
 /** Tüm iç sayfalarda aynı panel tarzı başlık: "02 / BÖLÜM BUL". */
 export default function SayfaBaslik({ no, etiket, baslik, children }: Props) {
+  useSayfaBasligi(etiket);
   return (
     <header className="sayfa-baslik">
       <span className="arti arti-sol" aria-hidden="true" />

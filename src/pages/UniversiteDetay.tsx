@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useVeri } from "@/lib/useVeri";
+import { useSayfaBasligi } from "@/lib/sayfaBasligi";
 import { universite, universiteProgramlari } from "@/lib/data";
 import { BosSonuc, Hata, Yukleniyor } from "@/components/Durum";
 import ProgramKarti from "@/components/ProgramKarti";
@@ -43,6 +44,7 @@ function Icerik({
   setAra: (s: string) => void;
 }) {
   const uni = universite(veri, universiteId)!;
+  useSayfaBasligi(uni.ad);
   const tumProgramlar = useMemo(
     () => universiteProgramlari(veri, universiteId),
     [veri, universiteId]

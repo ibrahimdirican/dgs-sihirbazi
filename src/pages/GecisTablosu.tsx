@@ -122,6 +122,7 @@ function OnlisanstanGorunum({
           <p className="sonuc-sayisi">
             {hedefler.length} lisans programına dikey geçiş yapabilirsin
           </p>
+          <h2 className="gorunmez">Geçilebilen lisans programları</h2>
           <div className="kart-liste">
             {hedefler.map((h) => (
               <LisansAlanKarti key={h.kod} veri={veri} kod={h.kod} ad={h.ad} puanTuru={h.puanTuru} />

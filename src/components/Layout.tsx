@@ -11,8 +11,21 @@ const linkler: { to: string; etiket: string; end?: boolean }[] = [
 
 export default function Layout() {
   const { kodlar } = useTercihler();
-  const anaSayfa = useLocation().pathname === "/";
+  const { pathname } = useLocation();
+  const anaSayfa = pathname === "/";
   const ustRef = useRef<HTMLElement>(null);
+  const anaRef = useRef<HTMLElement>(null);
+  const ilkAcilis = useRef(true);
+
+  // Sayfa değişince odağı içeriğe taşı: ekran okuyucu yeni sayfayı okusun,
+  // klavye kullanan da menüden yeniden başlamak zorunda kalmasın.
+  useEffect(() => {
+    if (ilkAcilis.current) {
+      ilkAcilis.current = false;
+      return;
+    }
+    anaRef.current?.focus({ preventScroll: true });
+  }, [pathname]);
 
   // Menü yüksekliği ekrana göre değişir (telefonda iki satır); yapışkan
   // öğeler doğru yerden başlasın diye --ust-h değişkenine yazılır.
@@ -28,6 +41,9 @@ export default function Layout() {
 
   return (
     <div className="app">
+      <a href="#icerik" className="icerige-atla">
+        İçeriğe atla
+      </a>
       <header className="ust" ref={ustRef}>
         <div className="ic">
           <NavLink to="/" className="logo">
@@ -58,7 +74,12 @@ export default function Layout() {
         </div>
       </header>
 
-      <main className={anaSayfa ? undefined : "ic govde"}>
+      <main
+        id="icerik"
+        ref={anaRef}
+        tabIndex={-1}
+        className={anaSayfa ? undefined : "ic govde"}
+      >
         <Outlet />
       </main>
 
