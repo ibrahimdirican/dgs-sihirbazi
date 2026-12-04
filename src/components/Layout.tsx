@@ -1,8 +1,8 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useTercihler } from "@/lib/tercih";
 
-const linkler = [
-  { to: "/", etiket: "Ana Sayfa", end: true },
+const linkler: { to: string; etiket: string; end?: boolean }[] = [
   { to: "/puan-hesaplama", etiket: "Puan Hesaplama" },
   { to: "/bolum-bul", etiket: "Bölüm Bul" },
   { to: "/programlar", etiket: "Programlar" },
@@ -11,13 +11,31 @@ const linkler = [
 
 export default function Layout() {
   const { kodlar } = useTercihler();
+  const anaSayfa = useLocation().pathname === "/";
+  const ustRef = useRef<HTMLElement>(null);
+
+  // Menü yüksekliği ekrana göre değişir (telefonda iki satır); yapışkan
+  // öğeler doğru yerden başlasın diye --ust-h değişkenine yazılır.
+  useEffect(() => {
+    const el = ustRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() =>
+      document.documentElement.style.setProperty("--ust-h", `${el.offsetHeight}px`)
+    );
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   return (
     <div className="app">
-      <header className="ust">
+      <header className="ust" ref={ustRef}>
         <div className="ic">
           <NavLink to="/" className="logo">
-            <span className="logo-isaret">▲</span> DGS Sihirbazı
+            <span className="logo-isaret" aria-hidden="true">dg.</span>
+            <span className="logo-yazi">
+              DGS Sihirbazı
+              <small>Dikey geçiş aracı</small>
+            </span>
           </NavLink>
           <nav className="menu">
             {linkler.map((l) => (
@@ -40,7 +58,7 @@ export default function Layout() {
         </div>
       </header>
 
-      <main className="ic govde">
+      <main className={anaSayfa ? undefined : "ic govde"}>
         <Outlet />
       </main>
 

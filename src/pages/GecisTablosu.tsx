@@ -3,6 +3,8 @@ import { useVeri } from "@/lib/useVeri";
 import { alanKodunaProgramlar } from "@/lib/data";
 import { BosSonuc, Hata, Yukleniyor } from "@/components/Durum";
 import ProgramKarti from "@/components/ProgramKarti";
+import SayfaBaslik from "@/components/SayfaBaslik";
+import AramaliSecim from "@/components/AramaliSecim";
 import type { VeriSeti } from "@/types";
 
 type Yon = "onlisanstan" | "lisanstan";
@@ -25,11 +27,10 @@ export default function GecisTablosu() {
 
   return (
     <>
-      <h1>Ön Lisans → Lisans Geçiş Tablosu</h1>
-      <p className="aciklama">
-        ÖSYM DGS Kılavuzu Tablo-2: bir ön lisans alanından dikey geçişle hangi
-        lisans programlarına gidebileceğini (veya tersini) gör.
-      </p>
+      <SayfaBaslik no="04" etiket="Geçiş tablosu" baslik="Ön lisanstan lisansa geçiş">
+        ÖSYM DGS Kılavuzu Tablo-2: ön lisans alanının adını yaz, dikey geçişle gidebileceğin
+        lisans programlarını gör (ya da tersini).
+      </SayfaBaslik>
       <div className="not-kutu">
         <strong>Beta:</strong> Bu tablo ÖSYM Tablo-2 PDF'inden otomatik
         çıkarılır ve nadiren komşu satırlar karışabilir. Ayrıca yalnızca ana
@@ -86,6 +87,10 @@ function OnlisanstanGorunum({
   alanId: string;
   setAlanId: (s: string) => void;
 }) {
+  const onlisansSecenek = useMemo(
+    () => veri.onlisansAlanlari.map((a) => ({ deger: a.id, ad: a.ad })),
+    [veri]
+  );
   const hedefKodlari = alanId ? veri.gecisler[alanId] ?? [] : [];
   const hedefler = useMemo(
     () =>
@@ -98,19 +103,15 @@ function OnlisanstanGorunum({
 
   return (
     <>
-      <form className="filtre-form" onSubmit={(e) => e.preventDefault()}>
-        <label className="genis">
-          Ön lisans alanın
-          <select value={alanId} onChange={(e) => setAlanId(e.target.value)}>
-            <option value="">Seç… ({veri.onlisansAlanlari.length} alan)</option>
-            {veri.onlisansAlanlari.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.ad}
-              </option>
-            ))}
-          </select>
-        </label>
-      </form>
+      <div className="filtre-form">
+        <AramaliSecim
+          etiket="Ön lisans alanın"
+          yerTutucu="örn. bilgisayar programcılığı"
+          secenekler={onlisansSecenek}
+          secili={alanId}
+          onSec={setAlanId}
+        />
+      </div>
 
       {!alanId ? (
         <BosSonuc mesaj="Bir ön lisans alanı seç." />
@@ -192,6 +193,13 @@ function LisanstanGorunum({
   setLisansKodu: (s: string) => void;
   onAlanSec: (id: string) => void;
 }) {
+  const lisansSecenek = useMemo(
+    () =>
+      veri.lisansAlanlari
+        .map((a) => ({ deger: a.kod, ad: a.ad }))
+        .sort((a, b) => a.ad.localeCompare(b.ad, "tr")),
+    [veri]
+  );
   const alanlar = useMemo(() => {
     if (!lisansKodu) return [];
     return (veri.tersGecis[lisansKodu] ?? [])
@@ -202,25 +210,15 @@ function LisanstanGorunum({
 
   return (
     <>
-      <form className="filtre-form" onSubmit={(e) => e.preventDefault()}>
-        <label className="genis">
-          Lisans alanı
-          <select
-            value={lisansKodu}
-            onChange={(e) => setLisansKodu(e.target.value)}
-          >
-            <option value="">Seç… ({veri.lisansAlanlari.length} alan)</option>
-            {veri.lisansAlanlari
-              .slice()
-              .sort((a, b) => a.ad.localeCompare(b.ad, "tr"))
-              .map((a) => (
-                <option key={a.kod} value={a.kod}>
-                  {a.ad}
-                </option>
-              ))}
-          </select>
-        </label>
-      </form>
+      <div className="filtre-form">
+        <AramaliSecim
+          etiket="Lisans alanı"
+          yerTutucu="örn. yazılım mühendisliği"
+          secenekler={lisansSecenek}
+          secili={lisansKodu}
+          onSec={setLisansKodu}
+        />
+      </div>
 
       {!lisansKodu ? (
         <BosSonuc mesaj="Bir lisans alanı seç." />

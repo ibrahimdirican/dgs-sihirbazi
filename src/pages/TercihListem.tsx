@@ -5,6 +5,9 @@ import { useTercihler } from "@/lib/tercih";
 import { universite } from "@/lib/data";
 import { Hata, Yukleniyor } from "@/components/Durum";
 import type { LisansProgram, VeriSeti } from "@/types";
+import SayfaBaslik from "@/components/SayfaBaslik";
+import { universiteSehri } from "@/lib/sehirKonum";
+import { durumEtiket, puanDurumu, sonPuanOku, turunPuani, type PuanDurumu } from "@/lib/sonPuan";
 
 const puanTuruEtiket: Record<string, string> = {
   SAY: "Sayısal",
@@ -19,6 +22,7 @@ export default function TercihListem() {
   const [kopyalandi, setKopyalandi] = useState(false);
   const [puan, setPuan] = useState("");
   const [temizleOnay, setTemizleOnay] = useState(false);
+  const kayitli = useMemo(sonPuanOku, []);
 
   const programlar = useMemo(() => {
     if (!veri) return [];
@@ -29,7 +33,14 @@ export default function TercihListem() {
   if (yukleniyor) return <Yukleniyor />;
   if (hata || !veri) return <Hata mesaj={hata ?? "Veri yok"} />;
 
-  const p = puan === "" ? null : Number(puan);
+  const elle = puan === "" ? null : Number(puan);
+  const satirPuani = (pr: LisansProgram) => elle ?? turunPuani(kayitli, pr.puanTuru);
+  const p = elle ?? (kayitli ? 0 : null); // sadece "Durum" sütunu gösterilsin mi
+  const ozet: Record<PuanDurumu, number> = { rahat: 0, sinirda: 0, yetmiyor: 0 };
+  for (const pr of programlar) {
+    const d = puanDurumu(satirPuani(pr), pr.guncel.tabanPuan);
+    if (d) ozet[d]++;
+  }
 
   const metin = programlar
     .map((pr, i) => {
@@ -51,12 +62,11 @@ export default function TercihListem() {
 
   return (
     <>
-      <h1>Tercih Listem</h1>
-      <p className="aciklama">
-        Beğendiğin programları buraya ekle, sırala ve karşılaştır. Liste
-        tarayıcında saklanır (sunucuya gönderilmez). Bu <strong>resmî tercih
-        değildir</strong>; tercihleri ÖSYM'nin sistemine kendin girmelisin.
-      </p>
+      <SayfaBaslik no="05" etiket="Tercih listem" baslik="Tercih listen">
+        Beğendiğin programları sırala ve puanınla karşılaştır. Liste tarayıcında saklanır,
+        sunucuya gönderilmez. Bu <strong>resmî tercih değildir</strong>; tercihleri ÖSYM
+        sistemine kendin girmelisin.
+      </SayfaBaslik>
 
       {programlar.length === 0 ? (
         <div className="durum bos-sonuc">
@@ -70,8 +80,9 @@ export default function TercihListem() {
               DGS puanın (karşılaştırma için)
               <input
                 type="number"
+                inputMode="decimal"
                 step="0.01"
-                placeholder="örn. 280"
+                placeholder={kayitli ? "kayıtlı puan" : "örn. 280"}
                 value={puan}
                 onChange={(e) => setPuan(e.target.value)}
               />
@@ -102,7 +113,31 @@ export default function TercihListem() {
             )}
           </div>
 
-          <p className="sonuc-sayisi">{programlar.length} program</p>
+          {p != null ? (
+            <dl className="tercih-ozet">
+              <div>
+                <dt>Program</dt>
+                <dd>{programlar.length}</dd>
+              </div>
+              {(["rahat", "sinirda", "yetmiyor"] as const).map((d) => (
+                <div key={d} className={d}>
+                  <dt>{durumEtiket[d]}</dt>
+                  <dd>{ozet[d]}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="sonuc-sayisi">
+              {programlar.length} program · karşılaştırmak için puanını gir ya da{" "}
+              <Link to="/puan-hesaplama">hesapla</Link>
+            </p>
+          )}
+          {p != null && ozet.rahat === 0 && programlar.length > 0 && (
+            <p className="sonuc-sayisi">
+              Listende puanının rahatça yettiği bir program yok; ÖSYM tercihlerinde garanti
+              olarak birkaç rahat seçenek eklemek iyi olur.
+            </p>
+          )}
 
           <div className="tercih-tablo-sar">
             <table className="tercih-tablo">
@@ -125,7 +160,8 @@ export default function TercihListem() {
                     veri={veri}
                     sira={i}
                     toplam={programlar.length}
-                    puan={p}
+                    puan={satirPuani(pr)}
+                    durumSutunu={p != null}
                     onYukari={() => tasi(pr.kod, -1)}
                     onAsagi={() => tasi(pr.kod, 1)}
                     onCikar={() => cikar(pr.kod)}
@@ -146,6 +182,7 @@ function Satir({
   sira,
   toplam,
   puan,
+  durumSutunu,
   onYukari,
   onAsagi,
   onCikar,
@@ -155,18 +192,21 @@ function Satir({
   sira: number;
   toplam: number;
   puan: number | null;
+  durumSutunu: boolean;
   onYukari: () => void;
   onAsagi: () => void;
   onCikar: () => void;
 }) {
   const u = universite(veri, program.universiteId);
   const taban = program.guncel.tabanPuan;
+  const d = puanDurumu(puan, taban);
   let durum: { sinif: string; metin: string } | null = null;
-  if (puan != null && taban != null) {
-    durum =
-      puan >= taban
-        ? { sinif: "olur", metin: `+${(puan - taban).toFixed(1)}` }
-        : { sinif: "olmaz", metin: `${(puan - taban).toFixed(1)}` };
+  if (d && puan != null && taban != null) {
+    const fark = (puan - taban).toFixed(1);
+    durum = {
+      sinif: d === "rahat" ? "olur" : d === "sinirda" ? "sinirda" : "olmaz",
+      metin: d === "yetmiyor" ? fark : `+${fark}`,
+    };
   }
 
   return (
@@ -183,7 +223,7 @@ function Satir({
         {u?.ad ?? program.universiteId}
         <br />
         <span className="alt-bilgi">
-          {u ? `${u.sehir || "—"} · ${u.tur}` : ""}
+          {u ? `${universiteSehri(u) ?? "—"} · ${u.tur}` : ""}
         </span>
       </td>
       <td>
@@ -192,7 +232,7 @@ function Satir({
         <span className="alt-bilgi">{puanTuruEtiket[program.puanTuru] ?? program.puanTuru}</span>
       </td>
       <td>{taban != null ? taban.toFixed(2) : "—"}</td>
-      {puan != null && (
+      {durumSutunu && (
         <td>
           {durum ? (
             <span className={`rozet ${durum.sinif}`}>{durum.metin}</span>

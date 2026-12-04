@@ -3,34 +3,62 @@ import { Link } from "react-router-dom";
 import { useVeri } from "@/lib/useVeri";
 import { BosSonuc, Hata, Yukleniyor } from "@/components/Durum";
 import ProgramKarti from "@/components/ProgramKarti";
+import SayfaBaslik from "@/components/SayfaBaslik";
+import { universiteSehri } from "@/lib/sehirKonum";
 import type { LisansProgram, VeriSeti } from "@/types";
 
 const LIMIT = 120;
+
+/** Hızlı arama düğmeleri: veride en çok programı olan bölümler (parantezli ekler hariç). */
+function enCokBolumler(programlar: LisansProgram[], adet = 10): string[] {
+  const sayac = new Map<string, number>();
+  for (const p of programlar) {
+    const ad = p.ad.replace(/\s*\(.*$/, "").trim();
+    sayac.set(ad, (sayac.get(ad) ?? 0) + 1);
+  }
+  return [...sayac]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, adet)
+    .map(([ad]) => ad);
+}
 
 export default function Programlar() {
   const { veri, yukleniyor, hata } = useVeri();
   const [ara, setAra] = useState("");
   const [uniId, setUniId] = useState("");
+  const [sehir, setSehir] = useState("");
   const [gruplu, setGruplu] = useState(true);
   const [limit, setLimit] = useState(LIMIT);
 
   const q = ara.trim().toLocaleLowerCase("tr");
-  const aktifFiltre = q.length >= 2 || uniId !== "";
+  const aktifFiltre = q.length >= 2 || uniId !== "" || sehir !== "";
+
+  const populer = useMemo(() => (veri ? enCokBolumler(veri.lisansProgramlari) : []), [veri]);
+
+  const sehirById = useMemo(
+    () => new Map(veri?.universiteler.map((u) => [u.id, universiteSehri(u) ?? ""]) ?? []),
+    [veri]
+  );
+  const sehirler = useMemo(
+    () => [...new Set([...sehirById.values()].filter(Boolean))].sort((a, b) => a.localeCompare(b, "tr")),
+    [sehirById]
+  );
 
   const filtreli = useMemo(() => {
     if (!veri || !aktifFiltre) return [];
     const uniById = new Map(veri.universiteler.map((u) => [u.id, u]));
     return veri.lisansProgramlari.filter((p) => {
       if (uniId && p.universiteId !== uniId) return false;
+      if (sehir && sehirById.get(p.universiteId) !== sehir) return false;
       if (!q) return true;
       const u = uniById.get(p.universiteId);
       const havuz =
-        `${p.ad} ${p.fakulte} ${u?.ad ?? ""} ${u?.sehir ?? ""} ${p.kod}`.toLocaleLowerCase(
+        `${p.ad} ${p.fakulte} ${u?.ad ?? ""} ${sehirById.get(p.universiteId) ?? ""} ${p.kod}`.toLocaleLowerCase(
           "tr"
         );
       return havuz.includes(q);
     });
-  }, [veri, q, uniId, aktifFiltre]);
+  }, [veri, q, uniId, sehir, sehirById, aktifFiltre]);
 
   if (yukleniyor) return <Yukleniyor />;
   if (hata || !veri) return <Hata mesaj={hata ?? "Veri yok"} />;
@@ -39,13 +67,11 @@ export default function Programlar() {
 
   return (
     <>
-      <h1>Üniversite & Program Arama</h1>
-      <p className="aciklama">
+      <SayfaBaslik no="03" etiket="Programlar" baslik="Üniversite ve program ara">
         DGS ile öğrenci alan{" "}
-        <strong>{veri.lisansProgramlari.length.toLocaleString("tr")}</strong>{" "}
-        lisans programını üniversite, bölüm adı, şehir veya program koduna göre
-        ara. Taban puanlar 2025 DGS yerleştirme sonuçlarıdır.
-      </p>
+        <strong>{veri.lisansProgramlari.length.toLocaleString("tr")}</strong> lisans programını
+        bölüm adı, üniversite, şehir ya da program koduna göre ara.
+      </SayfaBaslik>
 
       <form className="filtre-form" onSubmit={(e) => e.preventDefault()}>
         <label className="genis">
@@ -54,8 +80,22 @@ export default function Programlar() {
             type="search"
             placeholder="örn. bilgisayar mühendisliği, İstanbul, 102210277"
             value={ara}
-            onChange={(e) => setAra(e.target.value)}
+            onChange={(e) => {
+              setAra(e.target.value);
+              setLimit(LIMIT);
+            }}
           />
+        </label>
+        <label>
+          Şehir
+          <select value={sehir} onChange={(e) => setSehir(e.target.value)}>
+            <option value="">Tümü</option>
+            {sehirler.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
         </label>
         <label>
           Üniversite
@@ -78,8 +118,25 @@ export default function Programlar() {
         </label>
       </form>
 
+      <div className="hizli-ara" role="group" aria-label="En çok programı olan bölümler">
+        <span className="etiket-mono">En çok program</span>
+        {populer.map((b) => (
+          <button
+            key={b}
+            type="button"
+            className={ara === b ? "aktif" : undefined}
+            onClick={() => {
+              setAra(ara === b ? "" : b);
+              setLimit(LIMIT);
+            }}
+          >
+            {b}
+          </button>
+        ))}
+      </div>
+
       {!aktifFiltre ? (
-        <BosSonuc mesaj="Aramaya başla veya bir üniversite seç (en az 2 harf)." />
+        <BosSonuc mesaj="Aramaya başla, yukarıdan bir bölüm seç ya da şehir / üniversite seç." />
       ) : filtreli.length === 0 ? (
         <BosSonuc mesaj="Eşleşen program yok." />
       ) : (
@@ -149,7 +206,12 @@ function GrupluListe({
             ) : (
               g.id
             )}
-            {g.uni && <span className="grup-alt"> · {g.uni.sehir} · {g.uni.tur}</span>}
+            {g.uni && (
+              <span className="grup-alt">
+                {" "}
+                · {universiteSehri(g.uni) ?? "—"} · {g.uni.tur}
+              </span>
+            )}
           </h2>
           <div className="kart-liste">
             {g.list.map((p) => (

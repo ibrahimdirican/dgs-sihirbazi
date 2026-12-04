@@ -1,135 +1,240 @@
-import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { gsap } from "gsap";
 import { useVeri } from "@/lib/useVeri";
+import { sehirNoktalari } from "@/lib/sehirKonum";
+import SehirPaneli from "@/components/SehirPaneli";
 
-// three.js + @react-three/fiber ağırlıklı bağımlılıklar; ilk sayfa yüküne
-// girmesin diye tembel (lazy) yükleniyor, sadece bu sayfada ve sadece geniş
-// ekranda talep edilir (threejs-skills: "Beyond fiber-specific tools: cap dpr…").
-const HeroNesne3D = lazy(() => import("@/components/HeroNesne3D"));
+// three.js ilk yükü şişirmesin diye ayrı parça olarak yüklenir.
+// Yüklenemezse (ağ, eski tarayıcı) sayfa çökmez; sadece küre görünmez.
+const Kure = lazy(() =>
+  import("@/components/Kure").catch(() => ({
+    default: (() => null) as unknown as typeof import("@/components/Kure").default,
+  }))
+);
 
-const kartlar = [
+const araclar = [
   {
     to: "/puan-hesaplama",
-    baslik: "DGS Puan Hesaplama",
-    metin:
-      "Sözel ve sayısal net sayına göre tahmini DGS puanını (SAY / SÖZ / EA) hesapla.",
+    baslik: "Puan hesaplama",
+    metin: "Doğru ve yanlış sayından tahmini SAY, SÖZ ve EA puanın.",
   },
   {
     to: "/bolum-bul",
-    baslik: "Puanına Göre Bölüm Bul",
-    metin:
-      "Puanını ve ön lisans alanını gir; geçebileceğin ve taban puanını aştığın lisans programlarını listele.",
+    baslik: "Puanına göre bölüm bul",
+    metin: "Puanını ve ön lisans alanını gir, taban puanını geçtiğin programları gör.",
   },
   {
     to: "/programlar",
-    baslik: "Üniversite & Program Arama",
-    metin:
-      "Hangi üniversitede hangi bölüm DGS ile öğrenci alıyor? Taban puan, kontenjan ve koşullarıyla ara.",
+    baslik: "Üniversite ve program arama",
+    metin: "Hangi üniversite hangi bölüme DGS ile öğrenci alıyor; taban puan, kontenjan, koşullar.",
   },
   {
     to: "/gecis-tablosu",
-    baslik: "Ön Lisans → Lisans Geçiş Tablosu",
-    metin:
-      "ÖSYM Tablo-2: ön lisans alanını seç, dikey geçişle gidebileceğin tüm lisans programlarını gör.",
+    baslik: "Ön lisans → lisans geçiş tablosu",
+    metin: "ÖSYM Tablo-2: ön lisans alanından geçebileceğin lisans programları.",
   },
   {
     to: "/tercih-listem",
-    baslik: "Tercih Listem",
-    metin:
-      "Beğendiğin programları ekle, sırala, puanınla karşılaştır ve metin olarak dışa aktar. Tarayıcında saklanır.",
+    baslik: "Tercih listem",
+    metin: "Programları ekle, sırala, puanınla karşılaştır. Tarayıcında saklanır.",
   },
+];
+
+const asamalar = [
+  { ad: "Yörünge", metin: "Dikey geçişte nereye gidebilirsin?" },
+  { ad: "Yaklaşma", metin: "Ön lisanstan lisansa: 2025 yerleştirme verileriyle." },
+  { ad: "Türkiye", metin: "" },
 ];
 
 export default function Home() {
   const { veri } = useVeri();
-  const kokRef = useRef<HTMLDivElement>(null);
-  const [genisEkran, setGenisEkran] = useState(false);
+  const sahneRef = useRef<HTMLElement>(null);
+  const ilerleme = useRef(0);
+  const araclarRef = useRef<HTMLElement>(null);
+  const [p, setP] = useState(0);
+  const [secili, setSecili] = useState<string | null>(null);
+  const kapat = useCallback(() => setSecili(null), []);
 
-  // 3B obje sadece hero'nun yanına sığacak kadar geniş ekranlarda var olsun;
-  // dar/mobil ekranda ne Canvas'ı kurar ne de three.js paketini indirir.
+  const noktalar = useMemo(
+    () => (veri ? sehirNoktalari(veri.universiteler) : []),
+    [veri]
+  );
+  const sehirler = useMemo(
+    () => noktalar.map((n) => n.sehir).sort((a, b) => a.localeCompare(b, "tr")),
+    [noktalar]
+  );
+  const uniSayisi = veri?.universiteler.length ?? 0;
+
+  // Sahnenin ne kadarının kaydırıldığı (0..1).
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 900px)");
-    setGenisEkran(mq.matches);
-    const onChange = () => setGenisEkran(mq.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
+    let kare = 0;
+    const olc = () => {
+      kare = 0;
+      const el = sahneRef.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const yol = r.height - window.innerHeight;
+      const deger = yol > 0 ? Math.min(1, Math.max(0, -r.top / yol)) : 0;
+      ilerleme.current = deger;
+      setP(Math.round(deger * 200) / 200);
+    };
+    const istek = () => {
+      if (!kare) kare = requestAnimationFrame(olc);
+    };
+    olc();
+    window.addEventListener("scroll", istek, { passive: true });
+    window.addEventListener("resize", istek);
+    return () => {
+      window.removeEventListener("scroll", istek);
+      window.removeEventListener("resize", istek);
+      cancelAnimationFrame(kare);
+    };
   }, []);
 
-  // Sayfa açılırken tek seferlik, sessiz bir giriş: hero ve kartlar hafifçe
-  // yukarı kayarak belirir (emilkowalski/skill "animate": sayfa yüklenirken,
-  // nadir görülen bir an — standart animasyon uygun).
-  useLayoutEffect(() => {
-    const azaltilmisHareket = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-    if (azaltilmisHareket || !kokRef.current) return;
+  const asama = p < 0.33 ? 0 : p < 0.72 ? 1 : 2;
 
-    const ctx = gsap.context(() => {
-      const hedefler = gsap.utils.toArray<HTMLElement>(
-        ".hero > *, .kart-izgara > *"
-      );
-      gsap.set(hedefler, { opacity: 0, y: 14 });
-      gsap.to(hedefler, {
-        opacity: 1,
-        y: 0,
-        duration: 0.5,
-        ease: "power3.out",
-        stagger: 0.06,
-      });
-    }, kokRef);
-
-    return () => ctx.revert();
-  }, []);
+  // Son aşamadan geri kaydırılınca panel kapansın.
+  useEffect(() => {
+    if (asama < 2) setSecili(null);
+  }, [asama]);
+  const sayac = Math.round(uniSayisi * Math.min(1, Math.max(0, (p - 0.35) / 0.5)));
 
   return (
-    <div ref={kokRef}>
-      <section className="hero">
-        <h1>DGS Sihirbazı</h1>
-        <p>
-          Dikey Geçiş Sınavı için puan hesaplama, taban puanlarına göre bölüm
-          bulma ve ön lisanstan lisansa geçiş tablosu — tek yerde.
-        </p>
-        {veri && (
-          <p className="ozet">
-            Veri setinde{" "}
-            <strong>{veri.lisansProgramlari.length.toLocaleString("tr")}</strong>{" "}
-            lisans programı,{" "}
-            <strong>{veri.universiteler.length}</strong> üniversite ve{" "}
-            <strong>{veri.onlisansAlanlari.length}</strong> ön lisans alanı var.
-            Taban puanlar 2025 DGS yerleştirme sonuçlarından.
-          </p>
-        )}
-        {genisEkran && (
-          <div className="hero-3d" aria-hidden="true">
-            <Suspense fallback={null}>
-              <HeroNesne3D />
-            </Suspense>
+    <>
+      <section className="sahne" ref={sahneRef} aria-label="Türkiye'deki DGS üniversiteleri">
+        <div className="sahne-ic">
+          <Suspense fallback={null}>
+            <Kure
+              noktalar={noktalar}
+              ilerleme={ilerleme}
+              secili={secili}
+              onSehirSec={setSecili}
+            />
+          </Suspense>
+
+          <div className="hud">
+            <span className="hud-sol-ust etiket-mono">DGS Sihirbazı / 2025 verisi</span>
+            <span className="hud-orta-ust etiket-mono">
+              Kaydır ↓
+              <button
+                type="button"
+                className="atla"
+                onClick={() =>
+                  araclarRef.current?.scrollIntoView({
+                    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+                      ? "auto"
+                      : "smooth",
+                  })
+                }
+              >
+                Haritayı atla
+              </button>
+            </span>
+            <Link to="/programlar" className="hud-sag-ust etiket-mono">
+              Tüm programlar ↗
+            </Link>
+            <span className="arti arti-sol" />
+            <span className="arti arti-sag" />
+
+            <div className="sahne-baslik" data-gorunur={asama < 2}>
+              <p className="etiket-mono vurgu">
+                {String(asama + 1).padStart(2, "0")} / {asamalar[asama].ad}
+              </p>
+              <h1>{asamalar[Math.min(asama, 1)].metin}</h1>
+            </div>
+
+            <div className="sahne-son" data-gorunur={asama === 2}>
+              <p className="etiket-mono vurgu">03 / Türkiye</p>
+              <h2>
+                {uniSayisi} üniversite,{" "}
+                {veri ? veri.lisansProgramlari.length.toLocaleString("tr") : "—"} lisans
+                programı.
+              </h2>
+              <p>Bir şehre tıkla, oradaki üniversiteleri gör.</p>
+              <div className="sahne-son-eylem">
+                <select
+                  aria-label="Şehir seç"
+                  value={secili ?? ""}
+                  onChange={(e) => setSecili(e.target.value || null)}
+                >
+                  <option value="">Şehir seç…</option>
+                  {sehirler.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+                <Link to="/puan-hesaplama" className="birincil-buton">
+                  Puanımı hesapla →
+                </Link>
+              </div>
+            </div>
+
+            {veri && secili && asama === 2 && (
+              <SehirPaneli veri={veri} sehir={secili} onKapat={kapat} />
+            )}
+
+            <div className="zaman">
+              <div className="zaman-ust">
+                <span className="etiket-mono">Yerleştirme haritası</span>
+                <span className="zaman-sayac">
+                  <strong>{sayac}</strong> / {uniSayisi || "—"} üniversite
+                </span>
+              </div>
+              <div className="zaman-cizgi">
+                <span className="zaman-dolu" style={{ transform: `scaleX(${p})` }} />
+                {asamalar.map((a, i) => (
+                  <span
+                    key={a.ad}
+                    className="zaman-isaret"
+                    data-aktif={asama >= i}
+                    style={{ left: `${(i / (asamalar.length - 1)) * 100}%` }}
+                  >
+                    <em>
+                      {String(i + 1).padStart(2, "0")} {a.ad}
+                    </em>
+                  </span>
+                ))}
+              </div>
+            </div>
           </div>
-        )}
+        </div>
       </section>
 
-      <section className="kart-izgara">
-        {kartlar.map((k) => (
-          <Link key={k.to} to={k.to} className="kart nav-kart">
-            <h2>{k.baslik}</h2>
-            <p>{k.metin}</p>
-            <span className="git">Aç →</span>
-          </Link>
-        ))}
-      </section>
+      <div className="ic govde">
+        <section aria-labelledby="araclar-baslik" ref={araclarRef} className="araclar">
+          <div className="bolum-ust">
+            <span className="etiket-mono vurgu">Araçlar</span>
+            <h2 id="araclar-baslik">Neler var?</h2>
+          </div>
+          <ol className="arac-liste">
+            {araclar.map((a, i) => (
+              <li key={a.to}>
+                <Link to={a.to}>
+                  <span className="arac-no etiket-mono">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="arac-ad">{a.baslik}</span>
+                  <span className="arac-metin">{a.metin}</span>
+                  <span className="arac-ok" aria-hidden="true">↗</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
 
-      <section className="bilgi-kutu">
-        <h2>DGS nedir?</h2>
-        <p>
-          Dikey Geçiş Sınavı (DGS), ön lisans (2 yıllık) mezunlarının veya son
-          sınıf öğrencilerinin ilgili bir lisans (4 yıllık) programına geçiş
-          yapabilmesi için ÖSYM tarafından yılda bir kez yapılan genel yetenek
-          sınavıdır. Sınavda sözel ve sayısal akıl yürütme soruları bulunur;
-          alan bilgisi sorulmaz. Yerleştirmede DGS puanı ile ön lisans başarı
-          durumu birlikte değerlendirilir.
-        </p>
-      </section>
-    </div>
+        <section className="dgs-nedir" aria-labelledby="nedir-baslik">
+          <div className="bolum-ust">
+            <span className="etiket-mono vurgu">Bilgi</span>
+            <h2 id="nedir-baslik">DGS nedir?</h2>
+          </div>
+          <p>
+            Dikey Geçiş Sınavı, ön lisans (2 yıllık) mezunlarının ya da son sınıf
+            öğrencilerinin ilgili bir lisans (4 yıllık) programına geçebilmesi için
+            ÖSYM'nin yılda bir kez yaptığı sınavdır. Sözel ve sayısal akıl yürütme
+            soruları sorulur, alan bilgisi sorulmaz. Yerleştirmede DGS puanı ile ön
+            lisans başarı puanı (ÖBP) birlikte değerlendirilir.
+          </p>
+        </section>
+      </div>
+    </>
   );
 }

@@ -1,16 +1,15 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion, useReducedMotion } from "motion/react";
 import { useVeri } from "@/lib/useVeri";
 import { Hata, Yukleniyor } from "@/components/Durum";
+import SayfaBaslik from "@/components/SayfaBaslik";
 import { dgsPuanHesapla, type HesaplamaGirdisi } from "@/lib/dgsPuan";
+import { SINIR_PAYI, sonPuanYaz } from "@/lib/sonPuan";
 
-type SayiAlan =
-  | "sozelDogru"
-  | "sozelYanlis"
-  | "sayisalDogru"
-  | "sayisalYanlis"
-  | "agno";
+type SayiAlan = "sozelDogru" | "sozelYanlis" | "sayisalDogru" | "sayisalYanlis" | "agno";
+
+const TURLER = ["SAY", "SÖZ", "EA"] as const;
+const tamAd = { SAY: "Sayısal", SÖZ: "Sözel", EA: "Eşit Ağırlık" } as const;
 
 export default function PuanHesaplama() {
   const { veri, yukleniyor, hata } = useVeri();
@@ -22,10 +21,9 @@ export default function PuanHesaplama() {
     agno: "",
   });
   const [agnoOlcek, setAgnoOlcek] = useState<"dortluk" | "yuzluk">("dortluk");
-  const [gonderildi, setGonderildi] = useState(false);
-  const azaltilmisHareket = useReducedMotion();
 
   const soru = veri?.hesaplama.soruSayisi;
+  const girildi = form.sozelDogru !== "" || form.sayisalDogru !== "";
 
   const girdi: HesaplamaGirdisi = useMemo(
     () => ({
@@ -43,172 +41,207 @@ export default function PuanHesaplama() {
     () => (veri ? dgsPuanHesapla(girdi, veri.hesaplama) : null),
     [veri, girdi]
   );
-
-  if (yukleniyor) return <Yukleniyor />;
-  if (hata || !veri) return <Hata mesaj={hata ?? "Veri yok"} />;
-
   const uyari = dogrulukUyarisi(girdi, soru);
 
-  function alan(ad: SayiAlan, e: React.ChangeEvent<HTMLInputElement>) {
-    setForm((f) => ({ ...f, [ad]: e.target.value }));
+  // Her puan türünde: kaç program yetiyor, kaçı sınırda.
+  const yetenler = useMemo(() => {
+    if (!veri || !sonuc) return null;
+    const say = { SAY: { yeter: 0, sinir: 0, toplam: 0 }, SÖZ: { yeter: 0, sinir: 0, toplam: 0 }, EA: { yeter: 0, sinir: 0, toplam: 0 } };
+    for (const p of veri.lisansProgramlari) {
+      if (p.puanTuru === "DİL" || p.guncel.tabanPuan == null) continue;
+      const s = say[p.puanTuru];
+      s.toplam++;
+      const fark = sonuc.puanlar[p.puanTuru] - p.guncel.tabanPuan;
+      if (fark >= 0) s.yeter++;
+      if (fark >= 0 && fark < SINIR_PAYI) s.sinir++;
+    }
+    return say;
+  }, [veri, sonuc]);
+
+  // Geçerli bir hesap olunca diğer sayfalar kullansın diye sakla.
+  useEffect(() => {
+    if (sonuc && girildi && !uyari) sonPuanYaz(sonuc.puanlar);
+  }, [sonuc, girildi, uyari]);
+
+  if (yukleniyor) return <Yukleniyor />;
+  if (hata || !veri || !sonuc) return <Hata mesaj={hata ?? "Veri yok"} />;
+
+  function alan(ad: SayiAlan, deger: string) {
+    setForm((f) => ({ ...f, [ad]: deger }));
   }
 
   return (
     <>
-      <h1>DGS Puan Hesaplama</h1>
-      <p className="aciklama">
-        Sözel ve sayısal bölümdeki doğru/yanlış sayını gir. Sonuç, üç puan türü
-        için de <strong>tahmini</strong> DGS puanını gösterir.
-      </p>
+      <SayfaBaslik no="01" etiket="Puan hesaplama" baslik="DGS puanını hesapla">
+        Doğru ve yanlış sayını gir; üç puan türü için de <strong>tahmini</strong> puanın
+        sen yazdıkça hesaplanır. 4 yanlış 1 doğruyu götürür.
+      </SayfaBaslik>
 
-      <div className="not-kutu">
-        <strong>Neden tahmini?</strong> ÖSYM gerçek puanı, o yıl sınava giren{" "}
-        <em>tüm</em> adayların ortalama ve standart sapmasına göre hesaplar. Bu
-        değerler sınav öncesi bilinemez. Bu araç, geçmiş yıl aday dağılımından
-        kalibre edilmiş katsayılar ({veri.hesaplama.yil} referans) kullanır —
-        gerçek puanınla farklı olabilir.
+      <div className="hesap-duzen">
+        <form className="hesap-form" onSubmit={(e) => e.preventDefault()}>
+          <Bolum
+            baslik="Sözel"
+            soruSayisi={soru?.sozel ?? 60}
+            dogru={form.sozelDogru}
+            yanlis={form.sozelYanlis}
+            net={sonuc.sozelNet}
+            onDogru={(v) => alan("sozelDogru", v)}
+            onYanlis={(v) => alan("sozelYanlis", v)}
+          />
+          <Bolum
+            baslik="Sayısal"
+            soruSayisi={soru?.sayisal ?? 60}
+            dogru={form.sayisalDogru}
+            yanlis={form.sayisalYanlis}
+            net={sonuc.sayisalNet}
+            onDogru={(v) => alan("sayisalDogru", v)}
+            onYanlis={(v) => alan("sayisalYanlis", v)}
+          />
+
+          <fieldset>
+            <legend>Ön lisans AGNO · isteğe bağlı</legend>
+            <label>
+              AGNO
+              <input
+                type="number"
+                inputMode="decimal"
+                step="0.01"
+                min={0}
+                placeholder={agnoOlcek === "dortluk" ? "örn. 3,20" : "örn. 82"}
+                value={form.agno}
+                onChange={(e) => alan("agno", e.target.value)}
+              />
+            </label>
+            <label>
+              Ölçek
+              <select
+                value={agnoOlcek}
+                onChange={(e) => setAgnoOlcek(e.target.value as "dortluk" | "yuzluk")}
+              >
+                <option value="dortluk">4'lük</option>
+                <option value="yuzluk">100'lük</option>
+              </select>
+            </label>
+          </fieldset>
+        </form>
+
+        <section className="sonuc" aria-live="polite">
+          <p className="etiket-mono">Tahmini puanların</p>
+          {uyari ? (
+            <div className="durum hata-kutu">{uyari}</div>
+          ) : !girildi ? (
+            <p className="bos-sonuc">Doğru sayılarını girince puanların burada belirir.</p>
+          ) : (
+            <>
+              <div className="puan-izgara">
+                {TURLER.map((pt) => {
+                  const y = yetenler?.[pt];
+                  return (
+                    <div key={pt} className="puan-kutu">
+                      <span className="puan-tur etiket-mono">{tamAd[pt]}</span>
+                      <span className="puan-deger">{sonuc.puanlar[pt].toFixed(2)}</span>
+                      {sonuc.obp != null && (
+                        <span className="puan-alt">
+                          ÖBP ile {sonuc.yerlestirmePuanlari[pt].toFixed(2)}
+                        </span>
+                      )}
+                      {y && (
+                        <>
+                          <span className="puan-cubuk" aria-hidden="true">
+                            <span style={{ transform: `scaleX(${y.toplam ? y.yeter / y.toplam : 0})` }} />
+                          </span>
+                          <span className="puan-alt">
+                            <strong>{y.yeter.toLocaleString("tr")}</strong> /{" "}
+                            {y.toplam.toLocaleString("tr")} programa yetiyor
+                            {y.sinir > 0 && ` · ${y.sinir} sınırda`}
+                          </span>
+                          <Link
+                            className="puan-git"
+                            to={`/bolum-bul?puan=${sonuc.puanlar[pt].toFixed(2)}&tur=${encodeURIComponent(pt)}`}
+                          >
+                            {tamAd[pt]} bölümleri gör →
+                          </Link>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <details className="ayrinti">
+                <summary>Hesap ayrıntısı</summary>
+                <ul>
+                  <li>Sözel net: {sonuc.sozelNet}</li>
+                  <li>Sayısal net: {sonuc.sayisalNet}</li>
+                  <li>Sözel standart puan: {sonuc.sozelStandart}</li>
+                  <li>Sayısal standart puan: {sonuc.sayisalStandart}</li>
+                  {sonuc.obp != null && <li>ÖBP katkısı: {sonuc.obp}</li>}
+                </ul>
+              </details>
+            </>
+          )}
+        </section>
       </div>
 
-      <form
-        className="hesap-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setGonderildi(true);
-        }}
-      >
-        <fieldset>
-          <legend>Sözel Bölüm ({soru?.sozel} soru)</legend>
-          <label>
-            Doğru
-            <input
-              type="number"
-              min={0}
-              max={soru?.sozel}
-              value={form.sozelDogru}
-              onChange={(e) => alan("sozelDogru", e)}
-            />
-          </label>
-          <label>
-            Yanlış
-            <input
-              type="number"
-              min={0}
-              max={soru?.sozel}
-              value={form.sozelYanlis}
-              onChange={(e) => alan("sozelYanlis", e)}
-            />
-          </label>
-        </fieldset>
-
-        <fieldset>
-          <legend>Sayısal Bölüm ({soru?.sayisal} soru)</legend>
-          <label>
-            Doğru
-            <input
-              type="number"
-              min={0}
-              max={soru?.sayisal}
-              value={form.sayisalDogru}
-              onChange={(e) => alan("sayisalDogru", e)}
-            />
-          </label>
-          <label>
-            Yanlış
-            <input
-              type="number"
-              min={0}
-              max={soru?.sayisal}
-              value={form.sayisalYanlis}
-              onChange={(e) => alan("sayisalYanlis", e)}
-            />
-          </label>
-        </fieldset>
-
-        <fieldset>
-          <legend>Ön Lisans AGNO (isteğe bağlı)</legend>
-          <label>
-            AGNO
-            <input
-              type="number"
-              step="0.01"
-              min={0}
-              value={form.agno}
-              onChange={(e) => alan("agno", e)}
-            />
-          </label>
-          <label>
-            Ölçek
-            <select
-              value={agnoOlcek}
-              onChange={(e) =>
-                setAgnoOlcek(e.target.value as "dortluk" | "yuzluk")
-              }
-            >
-              <option value="dortluk">4'lük</option>
-              <option value="yuzluk">100'lük</option>
-            </select>
-          </label>
-        </fieldset>
-
-        <button type="submit" className="birincil-buton">
-          Hesapla
-        </button>
-      </form>
-
-      {uyari && <div className="durum hata-kutu">{uyari}</div>}
-
-      {gonderildi && sonuc && !uyari && (
-        <motion.section
-          className="sonuc"
-          initial={azaltilmisHareket ? false : { opacity: 0, y: 10, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
-        >
-          <h2>Tahmini Puanlar</h2>
-          <div className="puan-izgara">
-            {(["SAY", "SÖZ", "EA"] as const).map((pt, i) => (
-              <motion.div
-                key={pt}
-                className="puan-kutu"
-                initial={azaltilmisHareket ? false : { opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: 0.25,
-                  ease: [0.23, 1, 0.32, 1],
-                  delay: azaltilmisHareket ? 0 : 0.08 + i * 0.05,
-                }}
-              >
-                <span className="puan-tur">{tamAd(pt)}</span>
-                <span className="puan-deger">
-                  {sonuc.puanlar[pt].toFixed(2)}
-                </span>
-              </motion.div>
-            ))}
-          </div>
-
-          <details className="ayrinti">
-            <summary>Hesap ayrıntısı</summary>
-            <ul>
-              <li>Sözel net: {sonuc.sozelNet}</li>
-              <li>Sayısal net: {sonuc.sayisalNet}</li>
-              <li>Sözel standart puan: {sonuc.sozelStandart}</li>
-              <li>Sayısal standart puan: {sonuc.sayisalStandart}</li>
-              {sonuc.obp != null && <li>ÖBP katkısı: {sonuc.obp}</li>}
-            </ul>
-          </details>
-
-          <p className="devam">
-            Bu puanla nereye girebileceğini görmek için{" "}
-            <Link to="/bolum-bul">Bölüm Bul</Link> sayfasını kullan.
-          </p>
-        </motion.section>
-      )}
+      <div className="not-kutu">
+        <strong>Neden tahmini?</strong> ÖSYM gerçek puanı, o yıl sınava giren <em>tüm</em>{" "}
+        adayların ortalama ve standart sapmasına göre hesaplar; bu değerler sınavdan önce
+        bilinemez. Bu araç {veri.hesaplama.yil} aday dağılımından kalibre edilmiş katsayılar
+        kullanır, gerçek puanınla farklı olabilir. Puanın tarayıcında saklanır; Bölüm Bul ve
+        Tercih Listem onu otomatik kullanır.
+      </div>
     </>
   );
 }
 
-function tamAd(pt: "SAY" | "SÖZ" | "EA"): string {
-  return pt === "SAY" ? "Sayısal" : pt === "SÖZ" ? "Sözel" : "Eşit Ağırlık";
+function Bolum(props: {
+  baslik: string;
+  soruSayisi: number;
+  dogru: string;
+  yanlis: string;
+  net: number;
+  onDogru: (v: string) => void;
+  onYanlis: (v: string) => void;
+}) {
+  const { baslik, soruSayisi, dogru, yanlis, net, onDogru, onYanlis } = props;
+  const bos = Math.max(0, soruSayisi - (Number(dogru) || 0) - (Number(yanlis) || 0));
+  return (
+    <fieldset>
+      <legend>
+        {baslik} · {soruSayisi} soru
+      </legend>
+      <label>
+        Doğru
+        <input
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={soruSayisi}
+          value={dogru}
+          onChange={(e) => onDogru(e.target.value)}
+        />
+      </label>
+      <label>
+        Yanlış
+        <input
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={soruSayisi}
+          value={yanlis}
+          onChange={(e) => onYanlis(e.target.value)}
+        />
+      </label>
+      <div className="net-satir">
+        <span className="net-cubuk" aria-hidden="true">
+          <span style={{ transform: `scaleX(${Math.min(1, net / soruSayisi)})` }} />
+        </span>
+        <span className="etiket-mono">
+          Net <strong>{net.toFixed(2)}</strong> · boş {bos}
+        </span>
+      </div>
+    </fieldset>
+  );
 }
 
 function dogrulukUyarisi(

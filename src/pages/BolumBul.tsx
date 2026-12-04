@@ -1,90 +1,120 @@
 import { useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useVeri } from "@/lib/useVeri";
 import { alandanGecilebilenler } from "@/lib/data";
+import { universiteSehri } from "@/lib/sehirKonum";
+import {
+  durumEtiket,
+  puanDurumu,
+  sonPuanOku,
+  turunPuani,
+  type PuanDurumu,
+} from "@/lib/sonPuan";
 import { BosSonuc, Hata, Yukleniyor } from "@/components/Durum";
 import ProgramKarti from "@/components/ProgramKarti";
+import SayfaBaslik from "@/components/SayfaBaslik";
 import type { LisansProgram, PuanTuru } from "@/types";
 
 const SAYFA = 60;
+const DURUMLAR: PuanDurumu[] = ["rahat", "sinirda", "yetmiyor"];
 
 export default function BolumBul() {
   const { veri, yukleniyor, hata } = useVeri();
+  const [params] = useSearchParams();
+  const kayitli = useMemo(sonPuanOku, []);
 
-  const [puan, setPuan] = useState("");
+  const [puan, setPuan] = useState(params.get("puan") ?? "");
   const [alanId, setAlanId] = useState("");
-  const [puanTuru, setPuanTuru] = useState<PuanTuru | "">("");
-  const [sehir, setSehir] = useState("");
+  const [puanTuru, setPuanTuru] = useState<PuanTuru | "">(
+    (params.get("tur") as PuanTuru | null) ?? ""
+  );
+  const [sehir, setSehir] = useState(params.get("sehir") ?? "");
   const [uniTuru, setUniTuru] = useState("");
   const [ogretim, setOgretim] = useState("");
-  const [sadeceUyanlar, setSadeceUyanlar] = useState(true);
+  const [durumFiltre, setDurumFiltre] = useState<PuanDurumu | "">("");
   const [limit, setLimit] = useState(SAYFA);
 
-  const sehirler = useMemo(
-    () =>
-      veri
-        ? [...new Set(veri.universiteler.map((u) => u.sehir).filter(Boolean))].sort(
-            (a, b) => a.localeCompare(b, "tr")
-          )
-        : [],
+  const elle = puan === "" ? null : Number(puan);
+  /** Program için karşılaştırılacak puan: elle girilen, yoksa kayıtlı puan. */
+  const puaniBul = (p: LisansProgram) => elle ?? turunPuani(kayitli, p.puanTuru);
+  const puanVar = elle != null || kayitli != null;
+
+  const sehirById = useMemo(
+    () => new Map(veri?.universiteler.map((u) => [u.id, universiteSehri(u)]) ?? []),
     [veri]
   );
+  const sehirler = useMemo(
+    () =>
+      [...new Set([...sehirById.values()].filter((s): s is string => Boolean(s)))].sort((a, b) =>
+        a.localeCompare(b, "tr")
+      ),
+    [sehirById]
+  );
 
-  const sonuclar = useMemo(() => {
+  // Durum filtresi hariç tüm filtreler: sayaçlar buradan hesaplanır.
+  const temel = useMemo(() => {
     if (!veri) return [];
-    const p = puan === "" ? null : Number(puan);
     const uniById = new Map(veri.universiteler.map((u) => [u.id, u]));
-
-    let liste: LisansProgram[] = alanId
-      ? alandanGecilebilenler(veri, alanId)
-      : veri.lisansProgramlari;
-
-    liste = liste.filter((x) => {
+    const liste = alanId ? alandanGecilebilenler(veri, alanId) : veri.lisansProgramlari;
+    return liste.filter((x) => {
       if (puanTuru && x.puanTuru !== puanTuru) return false;
       if (ogretim && x.ogretimTuru !== ogretim) return false;
-      if (sehir || uniTuru) {
-        const u = uniById.get(x.universiteId);
-        if (!u) return false;
-        if (sehir && u.sehir !== sehir) return false;
-        if (uniTuru && u.tur !== uniTuru) return false;
-      }
-      if (sadeceUyanlar && p != null) {
-        if (x.guncel.tabanPuan == null) return false;
-        if (p < x.guncel.tabanPuan) return false;
-      }
+      if (sehir && sehirById.get(x.universiteId) !== sehir) return false;
+      if (uniTuru && uniById.get(x.universiteId)?.tur !== uniTuru) return false;
       return true;
     });
+  }, [veri, alanId, puanTuru, ogretim, sehir, uniTuru, sehirById]);
 
-    return liste.sort(siralama(p));
-  }, [veri, puan, alanId, puanTuru, sehir, uniTuru, ogretim, sadeceUyanlar]);
+  const sayac = useMemo(() => {
+    const s: Record<PuanDurumu, number> = { rahat: 0, sinirda: 0, yetmiyor: 0 };
+    for (const p of temel) {
+      const d = puanDurumu(puaniBul(p), p.guncel.tabanPuan);
+      if (d) s[d]++;
+    }
+    return s;
+  }, [temel, elle, kayitli]);
+
+  const sonuclar = useMemo(() => {
+    const liste = durumFiltre
+      ? temel.filter((p) => puanDurumu(puaniBul(p), p.guncel.tabanPuan) === durumFiltre)
+      : temel.slice();
+    return liste.sort((a, b) => siralama(a, b, puaniBul(a), puaniBul(b)));
+  }, [temel, durumFiltre, elle, kayitli]);
 
   if (yukleniyor) return <Yukleniyor />;
   if (hata || !veri) return <Hata mesaj={hata ?? "Veri yok"} />;
 
-  const puanSayi = puan === "" ? null : Number(puan);
   const gorunen = sonuclar.slice(0, limit);
 
   return (
     <>
-      <h1>Puanına Göre Bölüm Bul</h1>
-      <p className="aciklama">
-        DGS puanını ve ön lisans alanını gir; o alandan dikey geçiş
-        yapabileceğin ve (istersen) taban puanını aştığın lisans programlarını
-        gör. Taban puanlar <strong>2025 DGS yerleştirme sonuçlarıdır</strong>.
-      </p>
+      <SayfaBaslik no="02" etiket="Bölüm bul" baslik="Puanın nereye yetiyor?">
+        Ön lisans alanını seç; o alandan dikey geçebileceğin programları puanına göre{" "}
+        <strong>rahat</strong>, <strong>sınırda</strong> (tabanın 10 puan üstüne kadar) ve{" "}
+        <strong>yetmiyor</strong> diye ayırıyoruz. Taban puanlar 2025 yerleştirme sonuçlarıdır.
+      </SayfaBaslik>
+
+      {elle == null && kayitli && (
+        <p className="kayitli-bilgi etiket-mono">
+          Kayıtlı puanların kullanılıyor · SAY {kayitli.SAY.toFixed(1)} · SÖZ{" "}
+          {kayitli["SÖZ"].toFixed(1)} · EA {kayitli.EA.toFixed(1)}
+        </p>
+      )}
 
       <form className="filtre-form" onSubmit={(e) => e.preventDefault()}>
         <label>
           DGS puanın
           <input
             type="number"
+            inputMode="decimal"
             step="0.01"
-            placeholder="örn. 280"
+            placeholder={kayitli ? "kayıtlı puan" : "örn. 280"}
             value={puan}
             onChange={(e) => setPuan(e.target.value)}
           />
         </label>
 
-        <label>
+        <label className="genis">
           Ön lisans alanın
           <select value={alanId} onChange={(e) => setAlanId(e.target.value)}>
             <option value="">Tümü (alan seçilmedi)</option>
@@ -98,10 +128,7 @@ export default function BolumBul() {
 
         <label>
           Puan türü
-          <select
-            value={puanTuru}
-            onChange={(e) => setPuanTuru(e.target.value as PuanTuru | "")}
-          >
+          <select value={puanTuru} onChange={(e) => setPuanTuru(e.target.value as PuanTuru | "")}>
             <option value="">Tümü</option>
             <option value="SAY">Sayısal</option>
             <option value="SÖZ">Sözel</option>
@@ -142,22 +169,36 @@ export default function BolumBul() {
             <option value="Uzaktan">Uzaktan</option>
           </select>
         </label>
-
-        <label className="onay">
-          <input
-            type="checkbox"
-            checked={sadeceUyanlar}
-            onChange={(e) => setSadeceUyanlar(e.target.checked)}
-          />
-          Sadece puanımın yettiği programlar
-        </label>
       </form>
 
+      {puanVar ? (
+        <div className="durum-sekme" role="group" aria-label="Puan durumuna göre filtrele">
+          <button
+            className={durumFiltre === "" ? "aktif" : undefined}
+            onClick={() => setDurumFiltre("")}
+          >
+            Hepsi <span>{temel.length.toLocaleString("tr")}</span>
+          </button>
+          {DURUMLAR.map((d) => (
+            <button
+              key={d}
+              className={`${d}${durumFiltre === d ? " aktif" : ""}`}
+              onClick={() => setDurumFiltre(d)}
+            >
+              {durumEtiket[d]} <span>{sayac[d].toLocaleString("tr")}</span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className="sonuc-sayisi">
+          Puanını gir ya da önce <Link to="/puan-hesaplama">puanını hesapla</Link>; programlar
+          rahat / sınırda / yetmiyor diye ayrılsın.
+        </p>
+      )}
+
       <p className="sonuc-sayisi">
-        {sonuclar.length.toLocaleString("tr")} program bulundu
-        {!alanId && (
-          <> · daha isabetli sonuç için ön lisans alanını seç</>
-        )}
+        {sonuclar.length.toLocaleString("tr")} program
+        {!alanId && <> · daha isabetli sonuç için ön lisans alanını seç</>}
       </p>
 
       {sonuclar.length === 0 ? (
@@ -166,12 +207,7 @@ export default function BolumBul() {
         <>
           <div className="kart-liste">
             {gorunen.map((p) => (
-              <ProgramKarti
-                key={p.kod}
-                program={p}
-                veri={veri}
-                kullaniciPuani={puanSayi}
-              />
+              <ProgramKarti key={p.kod} program={p} veri={veri} kullaniciPuani={puaniBul(p)} />
             ))}
           </div>
           {limit < sonuclar.length && (
@@ -180,7 +216,7 @@ export default function BolumBul() {
               style={{ marginTop: 16 }}
               onClick={() => setLimit((l) => l + SAYFA)}
             >
-              Daha fazla göster ({sonuclar.length - limit} kaldı)
+              Daha fazla göster ({(sonuclar.length - limit).toLocaleString("tr")} kaldı)
             </button>
           )}
         </>
@@ -189,19 +225,18 @@ export default function BolumBul() {
   );
 }
 
-/** Kullanıcı puanı varsa "en az pay bırakan" programlar üste; yoksa taban azalan. */
-function siralama(p: number | null) {
-  return (a: LisansProgram, b: LisansProgram) => {
-    const ta = a.guncel.tabanPuan ?? -Infinity;
-    const tb = b.guncel.tabanPuan ?? -Infinity;
-    if (p == null) return tb - ta;
-    const pa = p - ta;
-    const pb = p - tb;
-    const aOlur = pa >= 0;
-    const bOlur = pb >= 0;
-    if (aOlur && bOlur) return pa - pb;
-    if (aOlur) return -1;
-    if (bOlur) return 1;
-    return pb - pa;
-  };
+/** Puan varsa en az pay bırakan (yetenler) üstte; yoksa taban puana göre azalan. */
+function siralama(a: LisansProgram, b: LisansProgram, pa: number | null, pb: number | null) {
+  const ta = a.guncel.tabanPuan ?? -Infinity;
+  const tb = b.guncel.tabanPuan ?? -Infinity;
+  if (pa == null || pb == null) {
+    if (pa == null && pb == null) return tb - ta;
+    return pa == null ? 1 : -1;
+  }
+  const fa = pa - ta;
+  const fb = pb - tb;
+  if (fa >= 0 && fb >= 0) return fa - fb;
+  if (fa >= 0) return -1;
+  if (fb >= 0) return 1;
+  return fb - fa;
 }

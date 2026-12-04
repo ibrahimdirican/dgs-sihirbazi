@@ -4,6 +4,7 @@ import { useVeri } from "@/lib/useVeri";
 import { universite, universiteProgramlari } from "@/lib/data";
 import { BosSonuc, Hata, Yukleniyor } from "@/components/Durum";
 import ProgramKarti from "@/components/ProgramKarti";
+import { universiteSehri } from "@/lib/sehirKonum";
 import DolulukCubugu from "@/components/Doluluk";
 import type { LisansProgram, VeriSeti } from "@/types";
 
@@ -96,9 +97,10 @@ function Icerik({
         <Link to="/programlar">← Programlar</Link>
       </p>
 
+      <p className="etiket-mono vurgu">Üniversite</p>
       <h1>{uni.ad}</h1>
       <p className="aciklama">
-        {uni.sehir || "—"} · {uni.tur} · DGS ile öğrenci alan{" "}
+        {universiteSehri(uni) ?? "—"} · {uni.tur} · DGS ile öğrenci alan{" "}
         <strong>{tumProgramlar.length}</strong> program
       </p>
 
