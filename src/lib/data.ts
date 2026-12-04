@@ -11,10 +11,31 @@ import type {
 
 const BASE = import.meta.env.BASE_URL;
 
-async function getJson<T>(dosya: string): Promise<T> {
-  const res = await fetch(`${BASE}data/${dosya}`);
-  if (!res.ok) throw new Error(`${dosya} yüklenemedi (HTTP ${res.status})`);
-  return (await res.json()) as T;
+const dosyaCache = new Map<string, Promise<unknown>>();
+
+/** Her dosya bir kez indirilir; sonraki istekler aynı sözü paylaşır. */
+function getJson<T>(dosya: string): Promise<T> {
+  let p = dosyaCache.get(dosya);
+  if (!p) {
+    p = fetch(`${BASE}data/${dosya}`).then(async (res) => {
+      if (!res.ok) throw new Error(`${dosya} yüklenemedi (HTTP ${res.status})`);
+      return res.json();
+    });
+    // Hata olursa bir sonraki denemede yeniden indirilsin.
+    p.catch(() => dosyaCache.delete(dosya));
+    dosyaCache.set(dosya, p);
+  }
+  return p as Promise<T>;
+}
+
+/** Sadece üniversite listesi (~24 KB): ana sayfadaki harita için yeter. */
+export function universitelerYukle(): Promise<Universite[]> {
+  return getJson<Universite[]>("universiteler.json");
+}
+
+/** Sadece puan katsayıları (<1 KB): puan hesaplama formu için yeter. */
+export function hesaplamaYukle(): Promise<HesaplamaKatsayilari> {
+  return getJson<HesaplamaKatsayilari>("hesaplama.json");
 }
 
 let cache: Promise<VeriSeti> | null = null;
@@ -22,13 +43,13 @@ let cache: Promise<VeriSeti> | null = null;
 export function veriYukle(): Promise<VeriSeti> {
   if (!cache) {
     cache = Promise.all([
-      getJson<Universite[]>("universiteler.json"),
+      universitelerYukle(),
       getJson<OnlisansAlan[]>("onlisans-alanlari.json"),
       getJson<LisansAlan[]>("lisans-alanlari.json"),
       getJson<GecisHaritasi>("gecisler.json"),
       getJson<Kosul[]>("kosullar.json"),
       getJson<LisansProgram[]>("lisans-programlari.json"),
-      getJson<HesaplamaKatsayilari>("hesaplama.json"),
+      hesaplamaYukle(),
     ]).then(
       ([
         universiteler,
@@ -57,6 +78,10 @@ export function veriYukle(): Promise<VeriSeti> {
         };
       }
     );
+    // Hata olursa sayfa yeniden denediğinde baştan yüklensin.
+    cache.catch(() => {
+      cache = null;
+    });
   }
   return cache;
 }

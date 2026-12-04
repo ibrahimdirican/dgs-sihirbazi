@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { useVeri } from "@/lib/useVeri";
+import { useHesaplama, useVeri } from "@/lib/useVeri";
 import { Hata, Yukleniyor } from "@/components/Durum";
 import SayfaBaslik from "@/components/SayfaBaslik";
 import { dgsPuanHesapla, type HesaplamaGirdisi } from "@/lib/dgsPuan";
@@ -12,7 +12,10 @@ const TURLER = ["SAY", "SÖZ", "EA"] as const;
 const tamAd = { SAY: "Sayısal", SÖZ: "Sözel", EA: "Eşit Ağırlık" } as const;
 
 export default function PuanHesaplama() {
-  const { veri, yukleniyor, hata } = useVeri();
+  // Form sadece katsayılarla çalışır (<1 KB); "kaç programa yetiyor"
+  // sayıları için büyük veri arka planda gelir, gelince eklenir.
+  const { veri: katsayilar, yukleniyor, hata } = useHesaplama();
+  const { veri } = useVeri();
   const [form, setForm] = useState<Record<SayiAlan, string>>({
     sozelDogru: "",
     sozelYanlis: "",
@@ -22,7 +25,7 @@ export default function PuanHesaplama() {
   });
   const [agnoOlcek, setAgnoOlcek] = useState<"dortluk" | "yuzluk">("dortluk");
 
-  const soru = veri?.hesaplama.soruSayisi;
+  const soru = katsayilar?.soruSayisi;
   const girildi = form.sozelDogru !== "" || form.sayisalDogru !== "";
 
   const girdi: HesaplamaGirdisi = useMemo(
@@ -38,8 +41,8 @@ export default function PuanHesaplama() {
   );
 
   const sonuc = useMemo(
-    () => (veri ? dgsPuanHesapla(girdi, veri.hesaplama) : null),
-    [veri, girdi]
+    () => (katsayilar ? dgsPuanHesapla(girdi, katsayilar) : null),
+    [katsayilar, girdi]
   );
   const uyari = dogrulukUyarisi(girdi, soru);
 
@@ -64,7 +67,7 @@ export default function PuanHesaplama() {
   }, [sonuc, girildi, uyari]);
 
   if (yukleniyor) return <Yukleniyor />;
-  if (hata || !veri || !sonuc) return <Hata mesaj={hata ?? "Veri yok"} />;
+  if (hata || !katsayilar || !sonuc) return <Hata mesaj={hata ?? "Veri yok"} />;
 
   function alan(ad: SayiAlan, deger: string) {
     setForm((f) => ({ ...f, [ad]: deger }));
@@ -186,7 +189,7 @@ export default function PuanHesaplama() {
       <div className="not-kutu">
         <strong>Neden tahmini?</strong> ÖSYM gerçek puanı, o yıl sınava giren <em>tüm</em>{" "}
         adayların ortalama ve standart sapmasına göre hesaplar; bu değerler sınavdan önce
-        bilinemez. Bu araç {veri.hesaplama.yil} aday dağılımından kalibre edilmiş katsayılar
+        bilinemez. Bu araç {katsayilar.yil} aday dağılımından kalibre edilmiş katsayılar
         kullanır, gerçek puanınla farklı olabilir. Puanın tarayıcında saklanır; Bölüm Bul ve
         Tercih Listem onu otomatik kullanır.
       </div>

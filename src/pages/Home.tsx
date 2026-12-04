@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useSayfaBasligi } from "@/lib/sayfaBasligi";
-import { useVeri } from "@/lib/useVeri";
+import { useUniversiteler, useVeri } from "@/lib/useVeri";
 import { sehirNoktalari } from "@/lib/sehirKonum";
 import SehirPaneli from "@/components/SehirPaneli";
 
@@ -49,7 +49,7 @@ const asamalar = [
 
 export default function Home() {
   useSayfaBasligi();
-  const { veri } = useVeri();
+  const { veri: universiteler } = useUniversiteler();
   const sahneRef = useRef<HTMLElement>(null);
   const ilerleme = useRef(0);
   const araclarRef = useRef<HTMLElement>(null);
@@ -58,14 +58,14 @@ export default function Home() {
   const kapat = useCallback(() => setSecili(null), []);
 
   const noktalar = useMemo(
-    () => (veri ? sehirNoktalari(veri.universiteler) : []),
-    [veri]
+    () => (universiteler ? sehirNoktalari(universiteler) : []),
+    [universiteler]
   );
   const sehirler = useMemo(
     () => noktalar.map((n) => n.sehir).sort((a, b) => a.localeCompare(b, "tr")),
     [noktalar]
   );
-  const uniSayisi = veri?.universiteler.length ?? 0;
+  const uniSayisi = universiteler?.length ?? 0;
 
   // Sahnenin ne kadarının kaydırıldığı (0..1).
   useEffect(() => {
@@ -94,6 +94,10 @@ export default function Home() {
   }, []);
 
   const asama = p < 0.33 ? 0 : p < 0.72 ? 1 : 2;
+
+  // Büyük program verisi sadece kaydırmaya başlanınca indirilir:
+  // son aşamadaki sayı ve şehir paneli için gerekir, ilk açılış için değil.
+  const { veri } = useVeri(asama >= 1 || secili != null);
 
   // Son aşamadan geri kaydırılınca panel kapansın.
   useEffect(() => {
