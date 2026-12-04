@@ -231,7 +231,7 @@ async function parseTablo1() {
         const um = uniTurRe.exec(seg.trim());
         if (um) {
           let tur = um[2].startsWith("KKTC") ? "KKTC" : um[2];
-          uniTur.set(um[1].trim(), tur);
+          uniTur.set(uniAnahtar(um[1]), tur);
         }
       }
 
@@ -382,6 +382,16 @@ async function parseSayisalBilgiler() {
 // Birleştirme
 // ---------------------------------------------------------------------------
 
+/**
+ * Tablo-1 başlıkları ile minmax adlarını eşleştirmek için anahtar.
+ * Tablo-1 bazı üniversiteleri şehir eki olmadan yazar ("ANKARA BİLİM
+ * ÜNİVERSİTESİ"), minmax ise ekli ("ANKARA BİLİM ÜNİVERSİTESİ (ANKARA)");
+ * sondaki parantezli eki ve fazla boşlukları atarak ikisini eşitle.
+ */
+function uniAnahtar(ad) {
+  return ad.replace(/\s*\([^)]*\)\s*$/, "").replace(/\s+/g, " ").trim();
+}
+
 function sehirCikar(uniAd) {
   const m = /\(([^)]+)\)\s*$/.exec(uniAd);
   if (!m) return "";
@@ -457,7 +467,7 @@ async function main() {
   const uniMap = new Map();
   for (const ad of mm.uniAdlari) {
     const id = slug(ad);
-    let tur = t1?.uniTur.get(ad) ?? "";
+    let tur = t1?.uniTur.get(uniAnahtar(ad)) ?? "";
     if (!tur) tur = /KKTC/i.test(ad) ? "KKTC" : "Devlet";
     uniMap.set(ad, { id, ad, sehir: sehirCikar(ad), tur });
   }
