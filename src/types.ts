@@ -70,6 +70,7 @@ export type GecisHaritasi = Record<string, string[]>;
 export interface HesaplamaKatsayilari {
   yil: number;
   aciklama: string;
+  kaynak?: string;
   soruSayisi: { sozel: number; sayisal: number };
   yanlisGoturur: number;
   standart: {
@@ -77,8 +78,16 @@ export interface HesaplamaKatsayilari {
     sayisal: { ortalamaNet: number; standartSapmaNet: number };
   };
   agirliklar: Record<"SAY" | "SÖZ" | "EA", { sozel: number; sayisal: number }>;
-  olcek: { taban: number; carpan: number };
-  obp: { agnoCarpani: number; yerlestirmeAgirligi: number };
+  obp: {
+    /** 100'lük not bu sayıyla çarpılarak ÖBP olur (0,8 → 40-80). */
+    notCarpani: number;
+    /** Bunun altındaki notlar bu değer sayılır. */
+    enDusukNot: number;
+    /** ÖBP'nin DGS puanına katsayısı. */
+    katsayi: number;
+    /** Geçen yıl DGS ile bir programa yerleşenler için katsayı. */
+    oncekiYerlesenKatsayi: number;
+  };
 }
 
 export interface VeriSeti {

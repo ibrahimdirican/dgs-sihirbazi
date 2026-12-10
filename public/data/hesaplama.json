@@ -1,1 +1,22 @@
-{"yil":2025,"aciklama":"TAHMİNİ hesaplama içindir. ÖSYM gerçek DGS puanını o yıl sınava giren tüm adayların standart puanları üzerinden hesaplar. Katsayılar geçmiş yıl verilerinden kalibre edilmiştir; ÖSYM 'DGS Sayısal Bilgiler' belgesi çıkınca güncelleyin.","soruSayisi":{"sozel":60,"sayisal":60},"yanlisGoturur":0,"standart":{"sozel":{"ortalamaNet":22.5,"standartSapmaNet":12},"sayisal":{"ortalamaNet":15,"standartSapmaNet":11.5}},"agirliklar":{"SAY":{"sozel":0.2,"sayisal":0.8},"SÖZ":{"sozel":0.8,"sayisal":0.2},"EA":{"sozel":0.5,"sayisal":0.5}},"olcek":{"taban":235,"carpan":6},"obp":{"agnoCarpani":20,"yerlestirmeAgirligi":0}}
+{
+  "yil": 2026,
+  "kaynak": "ÖSYM 2026-DGS Başvuru Kılavuzu: 3.1 (soru sayısı), 4.1 (ham ve standart puan), 4.2 (ÖBP), 4.3 ve Tablo-A (katsayılar).",
+  "aciklama": "Formül ve katsayılar kılavuzdan birebir alınmıştır. Ham puan ortalaması ve standart sapması ise ÖSYM'nin yayımladığı son resmî değerlerdir (2020-DGS Değerlendirme Raporu; o yıl 60+60 soru vardı) ve 50 soruya oranlanmıştır. Gerçek değerler her yıl değişir, bu yüzden sonuç TAHMİNİDİR. Bu dosya elle güncellenir; veri ayrıştırıcısı ona dokunmaz.",
+  "soruSayisi": { "sozel": 50, "sayisal": 50 },
+  "yanlisGoturur": 4,
+  "standart": {
+    "sozel": { "ortalamaNet": 17.25, "standartSapmaNet": 10.23 },
+    "sayisal": { "ortalamaNet": 9.33, "standartSapmaNet": 10.04 }
+  },
+  "agirliklar": {
+    "SAY": { "sayisal": 3, "sozel": 0.6 },
+    "SÖZ": { "sayisal": 0.6, "sozel": 3 },
+    "EA": { "sayisal": 1.8, "sozel": 1.8 }
+  },
+  "obp": {
+    "notCarpani": 0.8,
+    "enDusukNot": 50,
+    "katsayi": 0.6,
+    "oncekiYerlesenKatsayi": 0.45
+  }
+}

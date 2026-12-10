@@ -2,9 +2,11 @@ import type { PuanTuru } from "@/types";
 
 export type HesapPuanlari = Record<"SAY" | "SÖZ" | "EA", number>;
 
-const ANAHTAR = "dgs-sihirbazi:son-puan";
+// v2: kılavuz formülü + ÖBP dahil yerleştirme puanı. Eski anahtardaki puanlar
+// yanlış formülle ve ÖBP'siz hesaplandığı için bilerek okunmaz.
+const ANAHTAR = "dgs-sihirbazi:son-puan-v2";
 
-/** Puan Hesaplama'da en son hesaplanan puanlar (tarayıcıda saklanır). */
+/** Puan Hesaplama'da en son hesaplanan ÖBP dahil puanlar (tarayıcıda saklanır). */
 export function sonPuanOku(): HesapPuanlari | null {
   try {
     const ham = localStorage.getItem(ANAHTAR);

@@ -10,7 +10,7 @@
  *   tablo1-2026.pdf          -> 2026 kontenjan, öğr. süresi, bakınızlar, lisans alan kodu
  *   tablo1-kosullar-2026.pdf -> koşul/açıklama metinleri (Bk. N)
  *   tablo2-2026.pdf          -> ön lisans alanı -> geçilebilecek lisans programları
- *   sayisalbilgiler-2025.pdf -> (ops.) net ortalamaları (puan hesaplama kalibrasyonu)
+ *   sayisalbilgiler-2025.pdf -> (kullanılmıyor; hesaplama.json elle tutulur)
  *
  * KULLANIM:  npm run data:parse
  * Çıktı: public/data/*.json
@@ -122,7 +122,7 @@ function kolon(cells, xMin, xMax) {
 
 const PUAN_TURU_RE = "SAY|SÖZ|EA|DİL";
 
-function intBlobCoz(blobHam, ipucuKont) {
+function intBlobCoz(blobHam, ipucuKont, yerUygun = () => true) {
   // blob = kont + yerleşen + boş (bitişik). boş = kont - yerleşen.
   // Binlik ayıracı nokta olabilir ("2.000") -> kaldır.
   const blob = blobHam.replace(/\./g, "");
@@ -131,12 +131,17 @@ function intBlobCoz(blobHam, ipucuKont) {
   for (let a = 1; a <= enUzun; a++)
     for (let b = 1; b <= enUzun; b++) {
       if (a + b >= blob.length) continue;
+      // Baştaki sıfır geçersiz: "2.0001.001999" (2000|1001|999) noktasız
+      // "20001001999" olur ve "2000|1|001999" de aritmetiği tutturur.
+      const parca = [blob.slice(0, a), blob.slice(a, a + b), blob.slice(a + b)];
+      if (parca.some((s) => s.length > 1 && s[0] === "0")) continue;
       const kont = Number(blob.slice(0, a));
       const yer = Number(blob.slice(a, a + b));
       const bos = Number(blob.slice(a + b));
       if (Number.isNaN(kont) || Number.isNaN(yer) || Number.isNaN(bos)) continue;
       if (yer > kont) continue;
       if (kont - yer !== bos) continue;
+      if (!yerUygun(yer)) continue;
       adaylar.push({ kont, yer, bos });
     }
   if (adaylar.length === 0) return null;
@@ -183,7 +188,12 @@ async function parseMinmax(kontIpucu) {
     const uniAd = parcalar[0];
     const fakulte = parcalar[1];
     const ad = parcalar.slice(2).join(" / ") || fakulte;
-    const bilgi = intBlobCoz(blob, kontIpucu?.get(kod)?.kont);
+    // Puanlar yerleşen sayısını sınırlar ve "11110" gibi belirsiz blokları
+    // çözer (11|1|10 mu 11|11|0 mı?): puan yoksa kimse yerleşmedi, en küçük
+    // = en büyükse büyük olasılıkla tek kişi, farklıysa en az iki kişi.
+    const yerUygun = !kucuk ? (y) => y === 0 : kucuk !== buyuk ? (y) => y >= 2 : (y) => y >= 1;
+    const bilgi = intBlobCoz(blob, kontIpucu?.get(kod)?.kont, yerUygun);
+    if (!bilgi) console.warn("  ! minmax sayı bloğu çözülemedi:", kod, blob);
     if (!bilgi) continue;
     uniAdlari.add(uniAd);
     programlar.push({
@@ -429,7 +439,6 @@ async function main() {
   const mm = await parseMinmax(t1?.kodMap);
   const kosullarParsed = await parseKosullar();
   const t2 = await parseTablo2();
-  const sb = await parseSayisalBilgiler();
 
   if (!mm) {
     console.log(
@@ -552,26 +561,8 @@ async function main() {
     (p) => p.lisansAlanKodu && alanKoduHedefleri.has(p.lisansAlanKodu)
   ).length;
 
-  // --- hesaplama.json (kalibrasyon) ---
-  const hesaplama = (await mevcut("hesaplama.json")) ?? {};
-  hesaplama.yil = YIL_SONUC;
-  hesaplama.aciklama =
-    "TAHMİNİ hesaplama içindir. ÖSYM gerçek DGS puanını o yıl sınava giren tüm " +
-    "adayların standart puanları üzerinden hesaplar. Katsayılar geçmiş yıl " +
-    "verilerinden kalibre edilmiştir; ÖSYM 'DGS Sayısal Bilgiler' belgesi çıkınca güncelleyin.";
-  if (sb && sb.sozelOrt && sb.sozelStd) {
-    hesaplama.standart = hesaplama.standart ?? {};
-    hesaplama.standart.sozel = {
-      ortalamaNet: sb.sozelOrt,
-      standartSapmaNet: sb.sozelStd,
-    };
-  }
-  if (sb && sb.sayisalOrt && sb.sayisalStd) {
-    hesaplama.standart.sayisal = {
-      ortalamaNet: sb.sayisalOrt,
-      standartSapmaNet: sb.sayisalStd,
-    };
-  }
+  // hesaplama.json burada YAZILMAZ: formül ve katsayılar DGS başvuru
+  // kılavuzundan (Tablo-A) elle girilir. Ayrıntı: scripts/README.md.
 
   // --- yaz ---
   console.log("Yazılıyor:");
@@ -581,7 +572,6 @@ async function main() {
   await yaz("gecisler.json", gecisler);
   await yaz("kosullar.json", kosullar);
   await yaz("lisans-programlari.json", lisansProgramlari);
-  await yaz("hesaplama.json", hesaplama);
 
   const tabanli = lisansProgramlari.filter((p) => p.guncel.tabanPuan != null).length;
   console.log(

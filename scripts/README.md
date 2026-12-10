@@ -47,8 +47,14 @@ npm run data:parse              # public/data/*.json yeniden üretilir
   şimdilik atlanır. Hiçbir blok sayfa sonunu aşmadığı için her sayfa yeni
   blokla başlar (önceden sayfanın ilk bloğu bir öncekiyle birleşiyor,
   ~1.750 yanlış geçiş üretiyordu).
-- **hesaplama.json** → `standart` ve `olcek` katsayıları elle kalibre; parser
-  bunları korur, yalnızca `yil`/`aciklama` günceller.
+- **hesaplama.json** → parser'a dokunmaz, elle güncellenir. Her yıl yeni DGS
+  başvuru kılavuzundan kontrol et: soru sayısı (3.1), yanlış kuralı (4.1),
+  ÖBP (4.2) ve Tablo-A katsayıları. `standart` (ham puan ortalaması ve
+  standart sapması) kılavuzda yoktur; şu an 2020-DGS Değerlendirme
+  Raporu'ndaki resmî değerler 50 soruya oranlanarak kullanılıyor. ÖSYM daha
+  yeni bir rapor yayımlarsa onunla değiştir.
+- **minmax kontenjan/yerleşen** → toplamları `sayisalbilgiler-2025.pdf` ile
+  karşılaştır (2025: 75.723 kontenjan, 56.634 yerleşen).
 
 ## Çıktı şeması
 

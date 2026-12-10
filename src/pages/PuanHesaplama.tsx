@@ -24,6 +24,7 @@ export default function PuanHesaplama() {
     agno: "",
   });
   const [agnoOlcek, setAgnoOlcek] = useState<"dortluk" | "yuzluk">("dortluk");
+  const [oncekiYil, setOncekiYil] = useState(false);
 
   const soru = katsayilar?.soruSayisi;
   const girildi = form.sozelDogru !== "" || form.sayisalDogru !== "";
@@ -36,8 +37,9 @@ export default function PuanHesaplama() {
       sayisalYanlis: Number(form.sayisalYanlis) || 0,
       agno: form.agno === "" ? null : Number(form.agno),
       agnoOlcek,
+      oncekiYilYerlesti: oncekiYil,
     }),
-    [form, agnoOlcek]
+    [form, agnoOlcek, oncekiYil]
   );
 
   const sonuc = useMemo(
@@ -45,26 +47,28 @@ export default function PuanHesaplama() {
     [katsayilar, girdi]
   );
   const uyari = dogrulukUyarisi(girdi, soru);
+  // Taban puanlar ÖBP dahil yerleştirme puanlarıdır; sadece onunla kıyaslanır.
+  const kiyas = sonuc && !sonuc.puanHesaplanmaz ? sonuc.yerlestirmePuanlari : null;
 
   // Her puan türünde: kaç program yetiyor, kaçı sınırda.
   const yetenler = useMemo(() => {
-    if (!veri || !sonuc) return null;
+    if (!veri || !kiyas) return null;
     const say = { SAY: { yeter: 0, sinir: 0, toplam: 0 }, SÖZ: { yeter: 0, sinir: 0, toplam: 0 }, EA: { yeter: 0, sinir: 0, toplam: 0 } };
     for (const p of veri.lisansProgramlari) {
       if (p.puanTuru === "DİL" || p.guncel.tabanPuan == null) continue;
       const s = say[p.puanTuru];
       s.toplam++;
-      const fark = sonuc.puanlar[p.puanTuru] - p.guncel.tabanPuan;
+      const fark = kiyas[p.puanTuru] - p.guncel.tabanPuan;
       if (fark >= 0) s.yeter++;
       if (fark >= 0 && fark < SINIR_PAYI) s.sinir++;
     }
     return say;
-  }, [veri, sonuc]);
+  }, [veri, kiyas]);
 
   // Geçerli bir hesap olunca diğer sayfalar kullansın diye sakla.
   useEffect(() => {
-    if (sonuc && girildi && !uyari) sonPuanYaz(sonuc.puanlar);
-  }, [sonuc, girildi, uyari]);
+    if (kiyas && girildi && !uyari) sonPuanYaz(kiyas);
+  }, [kiyas, girildi, uyari]);
 
   if (yukleniyor) return <Yukleniyor />;
   if (hata || !katsayilar || !sonuc) return <Hata mesaj={hata ?? "Veri yok"} />;
@@ -77,14 +81,15 @@ export default function PuanHesaplama() {
     <>
       <SayfaBaslik no="01" etiket="Puan hesaplama" baslik="DGS puanını hesapla">
         Doğru ve yanlış sayını gir; üç puan türü için de <strong>tahmini</strong> puanın
-        sen yazdıkça hesaplanır. 4 yanlış 1 doğruyu götürür.
+        sen yazdıkça hesaplanır. ÖSYM kılavuzundaki formül kullanılır; 4 yanlış 1 doğruyu
+        götürür.
       </SayfaBaslik>
 
       <div className="hesap-duzen">
         <form className="hesap-form" onSubmit={(e) => e.preventDefault()}>
           <Bolum
             baslik="Sözel"
-            soruSayisi={soru?.sozel ?? 60}
+            soruSayisi={soru?.sozel ?? 50}
             dogru={form.sozelDogru}
             yanlis={form.sozelYanlis}
             net={sonuc.sozelNet}
@@ -93,7 +98,7 @@ export default function PuanHesaplama() {
           />
           <Bolum
             baslik="Sayısal"
-            soruSayisi={soru?.sayisal ?? 60}
+            soruSayisi={soru?.sayisal ?? 50}
             dogru={form.sayisalDogru}
             yanlis={form.sayisalYanlis}
             net={sonuc.sayisalNet}
@@ -102,9 +107,9 @@ export default function PuanHesaplama() {
           />
 
           <fieldset>
-            <legend>Ön lisans AGNO · isteğe bağlı</legend>
+            <legend>Ön lisans not ortalaması · taban karşılaştırması için gerekli</legend>
             <label>
-              AGNO
+              Not ortalaması
               <input
                 type="number"
                 inputMode="decimal"
@@ -125,6 +130,14 @@ export default function PuanHesaplama() {
                 <option value="yuzluk">100'lük</option>
               </select>
             </label>
+            <label className="onay">
+              <input
+                type="checkbox"
+                checked={oncekiYil}
+                onChange={(e) => setOncekiYil(e.target.checked)}
+              />
+              Geçen yılki DGS ile bir programa yerleştim
+            </label>
           </fieldset>
         </form>
 
@@ -134,6 +147,10 @@ export default function PuanHesaplama() {
             <div className="durum hata-kutu">{uyari}</div>
           ) : !girildi ? (
             <p className="bos-sonuc">Doğru sayılarını girince puanların burada belirir.</p>
+          ) : sonuc.puanHesaplanmaz ? (
+            <div className="durum hata-kutu">
+              ÖSYM, iki testten de en az 1 net yapmayan adayın DGS puanını hesaplamaz.
+            </div>
           ) : (
             <>
               <div className="puan-izgara">
@@ -142,12 +159,14 @@ export default function PuanHesaplama() {
                   return (
                     <div key={pt} className="puan-kutu">
                       <span className="puan-tur etiket-mono">{tamAd[pt]}</span>
-                      <span className="puan-deger">{sonuc.puanlar[pt].toFixed(2)}</span>
-                      {sonuc.obp != null && (
-                        <span className="puan-alt">
-                          ÖBP ile {sonuc.yerlestirmePuanlari[pt].toFixed(2)}
-                        </span>
-                      )}
+                      <span className="puan-deger">
+                        {(kiyas ?? sonuc.puanlar)[pt].toFixed(2)}
+                      </span>
+                      <span className="puan-alt">
+                        {kiyas
+                          ? `Sınav ${sonuc.puanlar[pt].toFixed(2)} + ÖBP ${sonuc.obpKatkisi?.toFixed(2)}`
+                          : "ÖBP hariç. Tabanlarla karşılaştırmak için not ortalamanı gir."}
+                      </span>
                       {y && (
                         <>
                           <span className="puan-cubuk" aria-hidden="true">
@@ -160,7 +179,7 @@ export default function PuanHesaplama() {
                           </span>
                           <Link
                             className="puan-git"
-                            to={`/bolum-bul?puan=${sonuc.puanlar[pt].toFixed(2)}&tur=${encodeURIComponent(pt)}`}
+                            to={`/bolum-bul?puan=${(kiyas ?? sonuc.puanlar)[pt].toFixed(2)}&tur=${encodeURIComponent(pt)}`}
                           >
                             {tamAd[pt]} bölümleri gör →
                           </Link>
@@ -178,7 +197,7 @@ export default function PuanHesaplama() {
                   <li>Sayısal net: {sonuc.sayisalNet}</li>
                   <li>Sözel standart puan: {sonuc.sozelStandart}</li>
                   <li>Sayısal standart puan: {sonuc.sayisalStandart}</li>
-                  {sonuc.obp != null && <li>ÖBP katkısı: {sonuc.obp}</li>}
+                  {sonuc.obp != null && <li>ÖBP: {sonuc.obp} (katkısı {sonuc.obpKatkisi})</li>}
                 </ul>
               </details>
             </>
@@ -187,11 +206,13 @@ export default function PuanHesaplama() {
       </div>
 
       <div className="not-kutu">
-        <strong>Neden tahmini?</strong> ÖSYM gerçek puanı, o yıl sınava giren <em>tüm</em>{" "}
-        adayların ortalama ve standart sapmasına göre hesaplar; bu değerler sınavdan önce
-        bilinemez. Bu araç {katsayilar.yil} aday dağılımından kalibre edilmiş katsayılar
-        kullanır, gerçek puanınla farklı olabilir. Puanın tarayıcında saklanır; Bölüm Bul ve
-        Tercih Listem onu otomatik kullanır.
+        <strong>Neden tahmini?</strong> Formül ve katsayılar ÖSYM'nin {katsayilar.yil}-DGS
+        kılavuzundan alınmıştır (Tablo-A: örneğin DGS-SAY = 3 × sayısal + 0,6 × sözel standart
+        puan + 0,6 × ÖBP). Ama standart puan, o yıl sınava giren <em>tüm</em> adayların ortalama
+        ve standart sapmasına göre hesaplanır ve bu değerler sınavdan önce bilinemez. Bu araç
+        ÖSYM'nin yayımladığı son resmî değerleri kullanır, gerçek puanın farklı olabilir. Not
+        ortalamanı girdiysen puanın tarayıcında saklanır; Bölüm Bul ve Tercih Listem onu
+        otomatik kullanır.
       </div>
     </>
   );
