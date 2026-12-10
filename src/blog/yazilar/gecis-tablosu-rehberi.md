@@ -17,9 +17,9 @@ Sitedeki [Geçiş Tablosu](/gecis-tablosu) sayfası bu tabloyu aranabilir hâle 
 
 2025 kılavuzundaki **795 ön lisans alanına** bakınca:
 
-- Bir ön lisans alanından ortalama (ortanca) **6** farklı lisans alanına geçilebiliyor.
-- **33 alan** için sadece **tek bir** seçenek var.
-- En geniş seçeneğe sahip alanlardan, örneğin **Bankacılık** ile **Basım ve Yayın Teknolojileri**, **37** farklı lisans alanına geçilebiliyor.
+- Bir ön lisans alanından ortalama (ortanca) **4** farklı lisans alanına geçilebiliyor.
+- **55 alan** için sadece **tek bir** seçenek var.
+- En geniş seçeneğe sahip alanlardan, örneğin **Banka ve Sigorta Yönetimi** ile **Radyo ve Televizyon Yayıncılığı**, **22** farklı lisans alanına geçilebiliyor.
 
 ## Seçenekleri en geniş lisans alanları
 
@@ -27,13 +27,13 @@ Bazı lisans alanları çok sayıda ön lisans alanına açık. En çok ön lisa
 
 | Lisans alanı | Puan türü | Kaç ön lisans alanından geçilebiliyor |
 |---|---|---|
-| İşletme | EA | 140 |
-| Uluslararası İşletme Yönetimi | EA | 125 |
-| Lojistik Yönetimi | EA | 117 |
-| Makine Mühendisliği | SAY | 108 |
-| Sağlık Yönetimi | EA | 106 |
-| Ekonomi ve Finans | EA | 95 |
-| Acil Yardım ve Afet Yönetimi | SAY | 92 |
+| İşletme | EA | 101 |
+| Uluslararası İşletme Yönetimi | EA | 95 |
+| Sağlık Yönetimi | EA | 89 |
+| Lojistik Yönetimi | EA | 85 |
+| Makine Mühendisliği | SAY | 82 |
+| Acil Yardım ve Afet Yönetimi | SAY | 76 |
+| Ekonomi ve Finans | EA | 67 |
 
 Bu yüzden İşletme gibi bölümlerde rekabet geniş bir aday kitlesinden gelir.
 
@@ -41,7 +41,7 @@ Bu yüzden İşletme gibi bölümlerde rekabet geniş bir aday kitlesinden gelir
 
 - **Adalet:** Sadece **Hukuk**'a geçebilir.
 - **Çocuk Gelişimi:** Okul Öncesi Öğretmenliği, Çocuk Gelişimi, Sağlık Yönetimi, Sosyal Hizmet ve Özel Eğitim Öğretmenliği. Bu beş seçenekten ikisi SÖZ, üçü EA puan türünde; yani hangi puan türünde iyi olduğun da önemli.
-- **Bilgisayar Programcılığı:** Bilgisayar Mühendisliği, Yazılım Mühendisliği, Bilişim Sistemleri ve Teknolojileri, Yönetim Bilişim Sistemleri gibi 11 lisans alanı.
+- **Bilgisayar Programcılığı:** Bilgisayar Mühendisliği, Yazılım Mühendisliği, Bilişim Sistemleri ve Teknolojileri, Yönetim Bilişim Sistemleri gibi 10 lisans alanı.
 
 ## Nasıl kullanmalı?
 

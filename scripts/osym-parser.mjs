@@ -309,6 +309,12 @@ async function parseTablo2() {
       break; // ek bölüme geldik; parsing biter
     }
 
+    // Tablo-2'de hiçbir blok sayfa sonunu aşmaz: her sayfa yeni bir ön lisans
+    // alanıyla başlar ve son bloğu kapanış çizgisiyle biter. Sayfanın ilk
+    // bloğunun üst sınırı tam genişlik çizgi olduğundan (ayıraç sayılmaz)
+    // burada açıkça kapatılmazsa önceki sayfanın son bloğuyla birleşir.
+    yeniBlok();
+
     const ayrac = sf.ayrac; // artan y; her ayıraç bir blok sınırı
     let ayracIdx = 0;
 

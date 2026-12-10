@@ -44,7 +44,9 @@ npm run data:parse              # public/data/*.json yeniden üretilir
   düz metindeki kont/bakınız belirsizliği çözülür).
 - **tablo2** → `pdf2json` + `Fills` içindeki ince yatay çizgiler (blok
   ayıraçları). Ana (örgün) bölüm işlenir; sondaki açıköğretim ek bölümü
-  şimdilik atlanır. Komşu satır sızması ~%10-15 olabilir.
+  şimdilik atlanır. Hiçbir blok sayfa sonunu aşmadığı için her sayfa yeni
+  blokla başlar (önceden sayfanın ilk bloğu bir öncekiyle birleşiyor,
+  ~1.750 yanlış geçiş üretiyordu).
 - **hesaplama.json** → `standart` ve `olcek` katsayıları elle kalibre; parser
   bunları korur, yalnızca `yil`/`aciklama` günceller.
 
