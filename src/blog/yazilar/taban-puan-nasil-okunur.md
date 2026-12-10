@@ -27,13 +27,13 @@ Sitede programlar bu yüzden üç gruba ayrılır:
 
 Bir program kontenjanını dolduramadıysa, tabanı **rekabeti değil, o programı tercih eden en düşük puanlı adayı** gösterir.
 
-2025'te kontenjanı dolan örgün programların ortanca tabanı **263,1** iken, dolmayanlarınki **194,5**. Dolmayan bir programın tabanı düşükse, aslında o puanın da altındaki bir aday yerleşebilirdi.
+2025'te kontenjanı dolan örgün programların ortanca tabanı **263,0** iken, dolmayanlarınki **194,2**. Dolmayan bir programın tabanı düşükse, aslında o puanın da altındaki bir aday yerleşebilirdi.
 
 Bunu görmek için program kartındaki **doluluk** çubuğuna bak: kontenjanın ne kadarının dolduğunu gösterir.
 
 ## Hata 3: Tek kişinin yerleştiği programlara güvenmek
 
-2025'te **2.581 örgün programa tek bir kişi** yerleşti. Bu programlarda taban ve tavan puan aynıdır, ikisi de o tek kişinin puanıdır. Böyle bir taban istatistik açısından çok zayıftır: başka bir yıl çok farklı çıkabilir.
+2025'te **2.573 örgün programa tek bir kişi** yerleşti. Bu programlarda taban ve tavan puan aynıdır, ikisi de o tek kişinin puanıdır. Böyle bir taban istatistik açısından çok zayıftır: başka bir yıl çok farklı çıkabilir.
 
 ## Hata 4: "Taban yok" programları kolay sanmak
 

@@ -9,7 +9,7 @@ Bu yazıdaki bütün rakamlar sitenin kullandığı veriden, yani ÖSYM'nin **20
 
 ## Genel tablo
 
-2025'te DGS ile öğrenci alan **7.288 lisans programı** vardı. Bu programlarda toplam **75.723 kontenjan** açıldı, **55.554 aday** yerleşti. Yani kontenjanların yaklaşık **%73'ü** doldu.
+2025'te DGS ile öğrenci alan **7.288 lisans programı** vardı. Bu programlarda toplam **75.723 kontenjan** açıldı, **56.634 aday** yerleşti. Yani kontenjanların yaklaşık **%75'i** doldu. Bu toplamlar ÖSYM'nin yayımladığı sayısal bilgilerle birebir aynı.
 
 Bu toplamın içinde dikkat çeken bir ayrıntı var.
 
@@ -27,7 +27,7 @@ Açıköğretim programlarının çoğunun taban puanı 156 ile 172 arasında. �
 |---|---|---|---|---|---|
 | SAY | 3.374 | 7.311 | 6.779 | %92,7 | 277,9 |
 | EA | 2.546 | 9.605 | 6.185 | %64,4 | 222,8 |
-| SÖZ | 1.334 | 4.657 | 2.819 | %60,5 | 243,1 |
+| SÖZ | 1.334 | 4.657 | 2.899 | %62,3 | 243,1 |
 
 *Ortanca taban: programların yarısının tabanı bunun altında, yarısının üstünde. Hiç yerleşen olmayan programlar dahil değil.*
 
@@ -39,7 +39,7 @@ Açıköğretim programlarının çoğunun taban puanı 156 ile 172 arasında. �
 |---|---|---|---|---|
 | İşletme | EA | 1.062 | %81 | 215,5 |
 | Hemşirelik | SAY | 1.025 | %100 | 295,7 |
-| İlahiyat | SÖZ | 740 | %89 | 234,3 |
+| İlahiyat | SÖZ | 740 | %100 | 234,3 |
 | İktisat | EA | 695 | %63 | 197,7 |
 | Siyaset Bilimi ve Kamu Yönetimi | EA | 648 | %29 | 207,0 |
 | Gastronomi ve Mutfak Sanatları | SÖZ | 565 | %70 | 241,2 |
@@ -52,7 +52,7 @@ Siyaset Bilimi ve Kamu Yönetimi ile Uluslararası İlişkiler'de örgün konten
 
 ## Devlet, vakıf, KKTC
 
-- **Devlet** üniversitelerinde doluluk %74,5.
+- **Devlet** üniversitelerinde doluluk %76,0.
 - **Vakıf** üniversitelerinde %60,6.
 - **KKTC** üniversitelerinde %55,4.
 
