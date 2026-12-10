@@ -7,6 +7,26 @@ Dikey Geçiş Sınavı (DGS) için "ÖSYM sihirbazı" tarzı bir web aracı:
 - **Üniversite & Program Arama** — hangi üniversitede hangi bölüm DGS ile öğrenci alıyor; taban puan, kontenjan, koşullar.
 - **Ön Lisans → Lisans Geçiş Tablosu** — ÖSYM Tablo-2: ön lisans alanından geçilebilecek lisans programları (ve tersi).
 - **Tercih Listem** — beğendiğin programları ekle, sırala, puanınla karşılaştır, metin olarak dışa aktar (tarayıcıda saklanır).
+- **Blog** — DGS hazırlığı ve tercih dönemi üzerine yazılar (`/blog`).
+
+## Blog'a yazı ekleme
+
+`src/blog/yazilar/` klasörüne bir `.md` dosyası koy; dosya adı adres olur
+(`dgs-calisma-plani.md` → `/blog/dgs-calisma-plani`). Dosyanın başı:
+
+```markdown
+---
+baslik: Yazının başlığı
+tarih: 2026-12-10
+ozet: Listede görünen bir-iki cümle.
+etiketler: Rehber, Tercih
+---
+
+Yazı metni Markdown ile: ## alt başlık, **kalın**, [bağlantı](/bolum-bul), - liste ...
+```
+
+Dosya adı `_` ile başlarsa (`_taslak.md`) taslaktır, siteye hiç paketlenmez.
+Görsel için dosyayı `public/blog/` içine koy, yazıda `![açıklama](/blog/resim.jpg)` yaz.
 
 ## Teknoloji
 

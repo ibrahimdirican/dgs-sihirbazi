@@ -42,6 +42,12 @@ const router = createBrowserRouter(
         { path: "gecis-tablosu", element: <GecisTablosu /> },
         { path: "tercih-listem", element: <TercihListem /> },
         { path: "universite/:id", element: <UniversiteDetay /> },
+        // Blog ayrı parçada yüklenir: araçları kullananın indirdiği kod büyümesin.
+        { path: "blog", lazy: () => import("@/pages/Blog").then((m) => ({ Component: m.default })) },
+        {
+          path: "blog/:slug",
+          lazy: () => import("@/pages/BlogYazi").then((m) => ({ Component: m.default })),
+        },
       ],
     },
   ],

@@ -7,6 +7,7 @@ const linkler: { to: string; etiket: string; end?: boolean }[] = [
   { to: "/bolum-bul", etiket: "Bölüm Bul" },
   { to: "/programlar", etiket: "Programlar" },
   { to: "/gecis-tablosu", etiket: "Geçiş Tablosu" },
+  { to: "/blog", etiket: "Blog" },
 ];
 
 export default function Layout() {

@@ -39,6 +39,11 @@ const araclar = [
     baslik: "Tercih listem",
     metin: "Programları ekle, sırala, puanınla karşılaştır. Tarayıcında saklanır.",
   },
+  {
+    to: "/blog",
+    baslik: "Blog",
+    metin: "DGS hazırlığı, puanlar ve tercih dönemi üzerine yazılar.",
+  },
 ];
 
 const asamalar = [
