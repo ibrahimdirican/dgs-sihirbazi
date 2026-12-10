@@ -67,7 +67,7 @@ function ayristir(yol: string, ham: string): Yazi | null {
 export const yazilar: Yazi[] = Object.entries(dosyalar)
   .map(([yol, ham]) => ayristir(yol, ham))
   .filter((y): y is Yazi => !!y)
-  .sort((a, b) => b.tarih.localeCompare(a.tarih));
+  .sort((a, b) => b.tarih.localeCompare(a.tarih) || a.slug.localeCompare(b.slug));
 
 export function yaziBul(slug: string | undefined): Yazi | undefined {
   return yazilar.find((y) => y.slug === slug);
