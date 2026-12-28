@@ -12,7 +12,7 @@ export default function Blog() {
 
   return (
     <>
-      <SayfaBaslik no="06" etiket="Blog" baslik="Blog">
+      <SayfaBaslik yol="/blog" no="06" etiket="Blog" baslik="Blog">
         DGS hazırlığı, puan hesaplama ve tercih dönemi üzerine yazılar.
       </SayfaBaslik>
 

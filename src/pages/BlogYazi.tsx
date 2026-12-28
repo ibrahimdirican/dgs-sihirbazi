@@ -1,26 +1,37 @@
 import { useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { marked } from "marked";
-import { tarihYaz, yaziBul, yazilar } from "@/lib/blog";
-import { useSayfaBasligi } from "@/lib/sayfaBasligi";
+import { tarihYaz, yaziBul, yazilar, type Yazi } from "@/lib/blog";
+import { useSayfaMeta } from "@/lib/seo";
+import Bulunamadi from "@/pages/Bulunamadi";
 
 export default function BlogYazi() {
   const { slug } = useParams();
   const yazi = yaziBul(slug);
+  if (!yazi) {
+    return (
+      <Bulunamadi
+        baslik="Yazı bulunamadı"
+        mesaj="Bu adreste bir yazı yok."
+        geri={{ yol: "/blog", ad: "Tüm yazılara dön" }}
+      />
+    );
+  }
+  return <Icerik yazi={yazi} />;
+}
+
+function Icerik({ yazi }: { yazi: Yazi }) {
   const navigate = useNavigate();
-  useSayfaBasligi(yazi ? yazi.baslik : "Yazı bulunamadı");
+  useSayfaMeta({
+    baslik: yazi.baslik,
+    aciklama: yazi.ozet || yazi.baslik,
+    yaziTarihi: yazi.tarih,
+    ust: { ad: "Blog", yol: "/blog" },
+  });
 
   // Yazılar sitenin kendi deposundaki .md dosyalarıdır (dışarıdan gelen metin değil),
   // bu yüzden HTML'e çevrilmiş hâli doğrudan basılabilir.
-  const html = useMemo(() => (yazi ? (marked.parse(yazi.icerik) as string) : ""), [yazi]);
-
-  if (!yazi) {
-    return (
-      <div className="durum bos-sonuc">
-        Bu yazı bulunamadı. <Link to="/blog">Tüm yazılara dön</Link>
-      </div>
-    );
-  }
+  const html = useMemo(() => marked.parse(yazi.icerik) as string, [yazi]);
 
   const sira = yazilar.indexOf(yazi);
   const yeni = yazilar[sira - 1];

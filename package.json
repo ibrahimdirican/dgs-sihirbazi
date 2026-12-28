@@ -6,7 +6,7 @@
   "description": "DGS puan hesaplama, taban puanlarına göre bölüm/üniversite bulma ve ön lisans -> lisans geçiş tablosu (ÖSYM sihirbazı tarzı).",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/sayfalari-uret.mjs",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "data:parse": "node scripts/osym-parser.mjs"

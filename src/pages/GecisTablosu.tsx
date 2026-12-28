@@ -27,7 +27,7 @@ export default function GecisTablosu() {
 
   return (
     <>
-      <SayfaBaslik no="04" etiket="Geçiş tablosu" baslik="Ön lisanstan lisansa geçiş">
+      <SayfaBaslik yol="/gecis-tablosu" no="04" etiket="Geçiş tablosu" baslik="Ön lisanstan lisansa geçiş">
         ÖSYM DGS Kılavuzu Tablo-2: ön lisans alanının adını yaz, dikey geçişle gidebileceğin
         lisans programlarını gör (ya da tersini).
       </SayfaBaslik>

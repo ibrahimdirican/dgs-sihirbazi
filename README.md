@@ -62,9 +62,12 @@ npm run data:parse   # scripts/kaynak/*.pdf -> public/data/*.json
 ## Deploy
 
 - **Vercel / Netlify:** framework "Vite", build `npm run build`, output `dist`.
-  SPA yönlendirmesi için:
-  - Netlify: `public/_redirects` → `/*  /index.html  200`
-  - Vercel: `vercel.json` → rewrites `/(.*)` → `/`
+  Derleme her adres için hazır bir HTML dosyası üretir
+  (`scripts/sayfalari-uret.mjs`), ayrıca `404.html`, `sitemap.xml` ve
+  `robots.txt`. Bu yüzden "her adresi ana sayfaya yönlendir" kuralı **yoktur**;
+  olmayan adresler gerçek 404 döner.
+- **Başlık ve açıklamalar:** `src/lib/seo.ts`. Alan adı değişirse `SITE_URL`,
+  yeni yıl verisi eklenince `VERI_YILI` güncellenmeli.
 - **GitHub Pages:** `VITE_BASE=/depo-adi/ npm run build`.
 
 ## Sorumluluk reddi

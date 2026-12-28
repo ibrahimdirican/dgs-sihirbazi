@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 import type { HesaplamaKatsayilari, Universite, VeriSeti } from "@/types";
-import { hesaplamaYukle, universitelerYukle, veriYukle } from "@/lib/data";
+import {
+  hazirHesaplama,
+  hazirUniversiteler,
+  hazirVeri,
+  hesaplamaYukle,
+  universitelerYukle,
+  veriYukle,
+} from "@/lib/data";
 
 interface Durum<T> {
   veri: T | null;
@@ -8,16 +15,22 @@ interface Durum<T> {
   hata: string | null;
 }
 
-/** Bir yükleyiciyi çalıştırıp sonucunu durum olarak döndürür. */
-function useYukle<T>(yukle: () => Promise<T>, etkin: boolean): Durum<T> {
-  const [durum, setDurum] = useState<Durum<T>>({
-    veri: null,
-    yukleniyor: etkin,
-    hata: null,
+/**
+ * Bir yükleyiciyi çalıştırıp sonucunu durum olarak döndürür.
+ * Veri daha önce indirilmişse (`hazir`) ilk çizimde hemen kullanılır.
+ */
+function useYukle<T>(
+  yukle: () => Promise<T>,
+  hazir: () => T | null,
+  etkin: boolean
+): Durum<T> {
+  const [durum, setDurum] = useState<Durum<T>>(() => {
+    const veri = etkin ? hazir() : null;
+    return { veri, yukleniyor: etkin && !veri, hata: null };
   });
 
   useEffect(() => {
-    if (!etkin) return;
+    if (!etkin || durum.veri) return;
     let iptal = false;
     setDurum((d) => (d.veri ? d : { veri: null, yukleniyor: true, hata: null }));
     yukle()
@@ -46,15 +59,15 @@ function useYukle<T>(yukle: () => Promise<T>, etkin: boolean): Durum<T> {
  * `etkin` false iken hiçbir şey indirilmez; true olunca yüklenir.
  */
 export function useVeri(etkin = true): Durum<VeriSeti> {
-  return useYukle(veriYukle, etkin);
+  return useYukle(veriYukle, hazirVeri, etkin);
 }
 
 /** Sadece üniversite listesi. */
 export function useUniversiteler(): Durum<Universite[]> {
-  return useYukle(universitelerYukle, true);
+  return useYukle(universitelerYukle, hazirUniversiteler, true);
 }
 
 /** Sadece puan katsayıları. */
 export function useHesaplama(): Durum<HesaplamaKatsayilari> {
-  return useYukle(hesaplamaYukle, true);
+  return useYukle(hesaplamaYukle, hazirHesaplama, true);
 }

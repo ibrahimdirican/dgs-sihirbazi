@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
-import { useSayfaBasligi } from "@/lib/sayfaBasligi";
+import { SAYFA_META, useSayfaMeta } from "@/lib/seo";
 
 interface Props {
+  /** Sayfanın adresi; sekme başlığı ve açıklaması SAYFA_META'dan alınır. */
+  yol: string;
   no: string;
   etiket: string;
   baslik: string;
@@ -9,8 +11,8 @@ interface Props {
 }
 
 /** Tüm iç sayfalarda aynı panel tarzı başlık: "02 / BÖLÜM BUL". */
-export default function SayfaBaslik({ no, etiket, baslik, children }: Props) {
-  useSayfaBasligi(etiket);
+export default function SayfaBaslik({ yol, no, etiket, baslik, children }: Props) {
+  useSayfaMeta(SAYFA_META[yol]);
   return (
     <header className="sayfa-baslik">
       <span className="arti arti-sol" aria-hidden="true" />

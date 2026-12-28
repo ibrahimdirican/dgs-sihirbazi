@@ -11,15 +11,31 @@ import type {
 
 const BASE = import.meta.env.BASE_URL;
 
+type Okuyucu = (dosya: string) => Promise<unknown>;
+
+let oku: Okuyucu = async (dosya) => {
+  const res = await fetch(`${BASE}data/${dosya}`);
+  if (!res.ok) throw new Error(`${dosya} yüklenemedi (HTTP ${res.status})`);
+  return res.json();
+};
+
+/** Derlemede sayfa üretilirken dosyalar ağdan değil diskten okunur. */
+export function okuyucuAyarla(yeni: Okuyucu) {
+  oku = yeni;
+}
+
+/** İndirilmiş dosyalar: ilk çizimde beklemeden kullanılır. */
+const hazirDosya = new Map<string, unknown>();
+
 const dosyaCache = new Map<string, Promise<unknown>>();
 
 /** Her dosya bir kez indirilir; sonraki istekler aynı sözü paylaşır. */
 function getJson<T>(dosya: string): Promise<T> {
   let p = dosyaCache.get(dosya);
   if (!p) {
-    p = fetch(`${BASE}data/${dosya}`).then(async (res) => {
-      if (!res.ok) throw new Error(`${dosya} yüklenemedi (HTTP ${res.status})`);
-      return res.json();
+    p = oku(dosya).then((veri) => {
+      hazirDosya.set(dosya, veri);
+      return veri;
     });
     // Hata olursa bir sonraki denemede yeniden indirilsin.
     p.catch(() => dosyaCache.delete(dosya));
@@ -38,7 +54,20 @@ export function hesaplamaYukle(): Promise<HesaplamaKatsayilari> {
   return getJson<HesaplamaKatsayilari>("hesaplama.json");
 }
 
+export function hazirUniversiteler(): Universite[] | null {
+  return (hazirDosya.get("universiteler.json") as Universite[] | undefined) ?? null;
+}
+
+export function hazirHesaplama(): HesaplamaKatsayilari | null {
+  return (hazirDosya.get("hesaplama.json") as HesaplamaKatsayilari | undefined) ?? null;
+}
+
 let cache: Promise<VeriSeti> | null = null;
+let hazir: VeriSeti | null = null;
+
+export function hazirVeri(): VeriSeti | null {
+  return hazir;
+}
 
 export function veriYukle(): Promise<VeriSeti> {
   if (!cache) {
@@ -66,7 +95,7 @@ export function veriYukle(): Promise<VeriSeti> {
             (tersGecis[k] ??= []).push(onId);
           }
         }
-        return {
+        hazir = {
           universiteler,
           onlisansAlanlari,
           lisansAlanlari,
@@ -76,6 +105,7 @@ export function veriYukle(): Promise<VeriSeti> {
           hesaplama,
           tersGecis,
         };
+        return hazir;
       }
     );
     // Hata olursa sayfa yeniden denediğinde baştan yüklensin.

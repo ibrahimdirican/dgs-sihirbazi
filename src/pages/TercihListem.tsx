@@ -62,7 +62,7 @@ export default function TercihListem() {
 
   return (
     <>
-      <SayfaBaslik no="05" etiket="Tercih listem" baslik="Tercih listen">
+      <SayfaBaslik yol="/tercih-listem" no="05" etiket="Tercih listem" baslik="Tercih listen">
         Beğendiğin programları sırala ve puanınla karşılaştır. Liste tarayıcında saklanır,
         sunucuya gönderilmez. Bu <strong>resmî tercih değildir</strong>; tercihleri ÖSYM
         sistemine kendin girmelisin.

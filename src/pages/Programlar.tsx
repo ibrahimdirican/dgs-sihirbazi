@@ -67,7 +67,7 @@ export default function Programlar() {
 
   return (
     <>
-      <SayfaBaslik no="03" etiket="Programlar" baslik="Üniversite ve program ara">
+      <SayfaBaslik yol="/programlar" no="03" etiket="Programlar" baslik="Üniversite ve program ara">
         DGS ile öğrenci alan{" "}
         <strong>{veri.lisansProgramlari.length.toLocaleString("tr")}</strong> lisans programını
         bölüm adı, üniversite, şehir ya da program koduna göre ara.
@@ -136,7 +136,19 @@ export default function Programlar() {
       </div>
 
       {!aktifFiltre ? (
-        <BosSonuc mesaj="Aramaya başla, yukarıdan bir bölüm seç ya da şehir / üniversite seç." />
+        <>
+          <BosSonuc mesaj="Aramaya başla, yukarıdan bir bölüm seç ya da şehir / üniversite seç." />
+          <details className="ayrinti">
+            <summary>Bütün üniversiteler ({veri.universiteler.length})</summary>
+            <ul className="alan-liste">
+              {veri.universiteler.map((u) => (
+                <li key={u.id}>
+                  <Link to={`/universite/${u.id}`}>{u.ad}</Link>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </>
       ) : filtreli.length === 0 ? (
         <BosSonuc mesaj="Eşleşen program yok." />
       ) : (

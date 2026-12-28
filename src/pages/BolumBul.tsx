@@ -88,7 +88,7 @@ export default function BolumBul() {
 
   return (
     <>
-      <SayfaBaslik no="02" etiket="Bölüm bul" baslik="Puanın nereye yetiyor?">
+      <SayfaBaslik yol="/bolum-bul" no="02" etiket="Bölüm bul" baslik="Puanın nereye yetiyor?">
         Ön lisans alanını seç; o alandan dikey geçebileceğin programları puanına göre{" "}
         <strong>rahat</strong>, <strong>sınırda</strong> (tabanın 10 puan üstüne kadar) ve{" "}
         <strong>yetmiyor</strong> diye ayırıyoruz. Taban puanlar 2025 yerleştirme sonuçlarıdır.

@@ -1,9 +1,9 @@
 import { Link, useRouteError } from "react-router-dom";
-import { useSayfaBasligi } from "@/lib/sayfaBasligi";
+import { useSayfaMeta } from "@/lib/seo";
 
 export default function Hata() {
   const error = useRouteError();
-  useSayfaBasligi("Sayfa bulunamadı");
+  useSayfaMeta({ baslik: "Bir sorun oluştu", aciklama: "Sayfa açılamadı.", dizin: false });
   const mesaj =
     error instanceof Error
       ? error.message
@@ -13,7 +13,7 @@ export default function Hata() {
 
   return (
     <div className="ic govde">
-      <h1>Sayfa bulunamadı</h1>
+      <h1>Bir sorun oluştu</h1>
       <p className="durum hata-kutu">{mesaj}</p>
       <p>
         <Link to="/">Ana sayfaya dön</Link>

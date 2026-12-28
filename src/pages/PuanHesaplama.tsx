@@ -79,7 +79,7 @@ export default function PuanHesaplama() {
 
   return (
     <>
-      <SayfaBaslik no="01" etiket="Puan hesaplama" baslik="DGS puanını hesapla">
+      <SayfaBaslik yol="/puan-hesaplama" no="01" etiket="Puan hesaplama" baslik="DGS puanını hesapla">
         Doğru ve yanlış sayını gir; üç puan türü için de <strong>tahmini</strong> puanın
         sen yazdıkça hesaplanır. ÖSYM kılavuzundaki formül kullanılır; 4 yanlış 1 doğruyu
         götürür.

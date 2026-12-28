@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useVeri } from "@/lib/useVeri";
-import { useSayfaBasligi } from "@/lib/sayfaBasligi";
+import { VERI_YILI, uniKisaAd, useSayfaMeta } from "@/lib/seo";
+import Bulunamadi from "@/pages/Bulunamadi";
 import { universite, universiteProgramlari } from "@/lib/data";
 import { BosSonuc, Hata, Yukleniyor } from "@/components/Durum";
 import ProgramKarti from "@/components/ProgramKarti";
@@ -20,12 +21,11 @@ export default function UniversiteDetay() {
   const uni = universite(veri, id);
   if (!uni) {
     return (
-      <>
-        <p>
-          <Link to="/programlar">← Programlar</Link>
-        </p>
-        <Hata mesaj={`"${id}" koduyla bir üniversite bulunamadı.`} />
-      </>
+      <Bulunamadi
+        baslik="Üniversite bulunamadı"
+        mesaj={`"${id}" koduyla bir üniversite bulunamadı.`}
+        geri={{ yol: "/programlar", ad: "Programlara dön" }}
+      />
     );
   }
 
@@ -44,7 +44,6 @@ function Icerik({
   setAra: (s: string) => void;
 }) {
   const uni = universite(veri, universiteId)!;
-  useSayfaBasligi(uni.ad);
   const tumProgramlar = useMemo(
     () => universiteProgramlari(veri, universiteId),
     [veri, universiteId]
@@ -69,6 +68,13 @@ function Icerik({
       ortalamaTaban: tabanSayi > 0 ? tabanToplam / tabanSayi : null,
     };
   }, [tumProgramlar]);
+
+  const kisaAd = uniKisaAd(uni.ad);
+  useSayfaMeta({
+    baslik: `${kisaAd} DGS Taban Puanları ${VERI_YILI}`,
+    aciklama: `${kisaAd} DGS ile ${tumProgramlar.length} lisans programına öğrenci alıyor. ${VERI_YILI} taban puanları, ${ozet.kontenjan.toLocaleString("tr")} kişilik kontenjan ve yerleşen sayıları bölüm bölüm.`,
+    ust: { ad: "Programlar", yol: "/programlar" },
+  });
 
   const q = ara.trim().toLocaleLowerCase("tr");
   const programlar = useMemo(() => {

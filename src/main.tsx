@@ -1,15 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
-import Layout from "@/components/Layout";
-import Home from "@/pages/Home";
-import PuanHesaplama from "@/pages/PuanHesaplama";
-import BolumBul from "@/pages/BolumBul";
-import Programlar from "@/pages/Programlar";
-import GecisTablosu from "@/pages/GecisTablosu";
-import TercihListem from "@/pages/TercihListem";
-import UniversiteDetay from "@/pages/UniversiteDetay";
-import Hata from "@/pages/Hata";
+import { RouterProvider, createBrowserRouter, matchRoutes } from "react-router-dom";
+import { routes, type SayfaBilgisi } from "@/routes";
 // Yazı tipleri sitenin kendi dosyalarından gelir (Google Fonts'a bağlantı yok).
 // Sadece Latin + Latin Genişletilmiş (ğ, ş, ı, İ) alt kümeleri.
 import "@fontsource/ibm-plex-sans/latin-400.css";
@@ -28,34 +20,32 @@ import "@fontsource/ibm-plex-mono/latin-600.css";
 import "@fontsource/ibm-plex-mono/latin-ext-600.css";
 import "@/index.css";
 
-const router = createBrowserRouter(
-  [
-    {
-      path: "/",
-      element: <Layout />,
-      errorElement: <Hata />,
-      children: [
-        { index: true, element: <Home /> },
-        { path: "puan-hesaplama", element: <PuanHesaplama /> },
-        { path: "bolum-bul", element: <BolumBul /> },
-        { path: "programlar", element: <Programlar /> },
-        { path: "gecis-tablosu", element: <GecisTablosu /> },
-        { path: "tercih-listem", element: <TercihListem /> },
-        { path: "universite/:id", element: <UniversiteDetay /> },
-        // Blog ayrı parçada yüklenir: araçları kullananın indirdiği kod büyümesin.
-        { path: "blog", lazy: () => import("@/pages/Blog").then((m) => ({ Component: m.default })) },
-        {
-          path: "blog/:slug",
-          lazy: () => import("@/pages/BlogYazi").then((m) => ({ Component: m.default })),
-        },
-      ],
-    },
-  ],
-  { basename: import.meta.env.BASE_URL.replace(/\/$/, "") || "/" }
-);
+const basename = import.meta.env.BASE_URL.replace(/\/$/, "") || "/";
+const kok = document.getElementById("root")!;
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <RouterProvider router={router} />
-  </React.StrictMode>
-);
+/**
+ * Sayfa hazır HTML ile gelir (scripts/sayfalari-uret.mjs). Uygulama onun yerine
+ * geçmeden önce sayfanın kodu ve verisi beklenir; yoksa dolu sayfa bir an
+ * "Yükleniyor…" yazısına dönerdi.
+ */
+async function hazirla() {
+  await Promise.all(
+    (matchRoutes(routes, window.location, basename) ?? []).map(async ({ route }) => {
+      if (route.lazy) {
+        Object.assign(route, await route.lazy(), { lazy: undefined });
+      }
+      if (kok.hasChildNodes()) await (route.handle as SayfaBilgisi | undefined)?.onYukle?.();
+    })
+  );
+}
+
+hazirla()
+  // Yüklenemezse uygulama yine açılır, hatayı sayfanın kendisi gösterir.
+  .catch(() => {})
+  .then(() => {
+    ReactDOM.createRoot(kok).render(
+      <React.StrictMode>
+        <RouterProvider router={createBrowserRouter(routes, { basename })} />
+      </React.StrictMode>
+    );
+  });
