@@ -20,7 +20,7 @@ const puanTuruEtiket: Record<string, string> = {
 export default function TercihListem() {
   const { veri, yukleniyor, hata } = useVeri();
   const { kodlar, cikar, tasi, temizle } = useTercihler();
-  const [kopyalandi, setKopyalandi] = useState(false);
+  const [kopya, setKopya] = useState<"" | "tamam" | "hata">("");
   const [puan, setPuan] = useState("");
   const [temizleOnay, setTemizleOnay] = useState(false);
   const kayitli = useMemo(sonPuanOku, []);
@@ -57,10 +57,10 @@ export default function TercihListem() {
   async function kopyala() {
     try {
       await navigator.clipboard.writeText(metin);
-      setKopyalandi(true);
-      setTimeout(() => setKopyalandi(false), 2000);
+      setKopya("tamam");
+      setTimeout(() => setKopya(""), 2000);
     } catch {
-      /* pano izni yok */
+      setKopya("hata"); // pano izni yok: metin aşağıda elle seçilebilir
     }
   }
 
@@ -102,7 +102,7 @@ export default function TercihListem() {
               />
             </label>
             <button className="baglanti-buton" onClick={kopyala}>
-              {kopyalandi ? "Kopyalandı ✓" : "Listeyi metin olarak kopyala"}
+              {kopya === "tamam" ? "Kopyalandı ✓" : "Listeyi metin olarak kopyala"}
             </button>
             {temizleOnay ? (
               <span className="temizle-onay">
@@ -124,6 +124,16 @@ export default function TercihListem() {
               <button className="baglanti-buton" onClick={() => setTemizleOnay(true)}>
                 Listeyi temizle
               </button>
+            )}
+          </div>
+
+          <div role="status">
+            {kopya === "tamam" && <span className="gorunmez">Liste kopyalandı</span>}
+            {kopya === "hata" && (
+              <div className="not-kutu">
+                Tarayıcı kopyalamaya izin vermedi. Aşağıdaki metni seçip kendin kopyalayabilirsin:
+                <pre style={{ whiteSpace: "pre-wrap", userSelect: "all" }}>{metin}</pre>
+              </div>
             )}
           </div>
 
@@ -163,7 +173,9 @@ export default function TercihListem() {
                   <th>Tür</th>
                   <th>Taban '{String(VERI_YILI).slice(2)}</th>
                   {p != null && <th>Durum</th>}
-                  <th></th>
+                  <th>
+                    <span className="gorunmez">İşlemler</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -256,13 +268,13 @@ function Satir({
         </td>
       )}
       <td className="tercih-islem">
-        <button onClick={onYukari} disabled={sira === 0} aria-label="Yukarı">
+        <button onClick={onYukari} disabled={sira === 0} aria-label={`Yukarı taşı: ${program.ad}`}>
           ▲
         </button>
-        <button onClick={onAsagi} disabled={sira === toplam - 1} aria-label="Aşağı">
+        <button onClick={onAsagi} disabled={sira === toplam - 1} aria-label={`Aşağı taşı: ${program.ad}`}>
           ▼
         </button>
-        <button onClick={onCikar} aria-label="Çıkar" className="sil">
+        <button onClick={onCikar} aria-label={`Listeden çıkar: ${program.ad}`} className="sil">
           ✕
         </button>
       </td>

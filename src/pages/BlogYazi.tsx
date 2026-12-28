@@ -31,7 +31,14 @@ function Icerik({ yazi }: { yazi: Yazi }) {
 
   // Yazılar sitenin kendi deposundaki .md dosyalarıdır (dışarıdan gelen metin değil),
   // bu yüzden HTML'e çevrilmiş hâli doğrudan basılabilir.
-  const html = useMemo(() => marked.parse(yazi.icerik) as string, [yazi]);
+  // Geniş tablolar telefonda sayfayı taşırmasın diye kendi kutusunda kayar.
+  const html = useMemo(
+    () =>
+      (marked.parse(yazi.icerik) as string)
+        .replace(/<table>/g, '<div class="tablo-sar" role="region" aria-label="Tablo" tabindex="0"><table>')
+        .replace(/<\/table>/g, "</table></div>"),
+    [yazi]
+  );
 
   const sira = yazilar.indexOf(yazi);
   const yeni = yazilar[sira - 1];

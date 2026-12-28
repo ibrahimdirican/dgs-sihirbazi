@@ -38,7 +38,7 @@ export default function ProgramKarti({ program, veri, kullaniciPuani }: Props) {
   let rozet: { sinif: string; metin: string } | null = null;
   const durum = puanDurumu(kullaniciPuani ?? null, taban);
   if (durum && kullaniciPuani != null && taban != null) {
-    const fark = (kullaniciPuani - taban).toFixed(2);
+    const fark = Math.abs(kullaniciPuani - taban).toFixed(2);
     rozet =
       durum === "yetmiyor"
         ? { sinif: "olmaz", metin: `${fark} eksik` }
@@ -48,6 +48,8 @@ export default function ProgramKarti({ program, veri, kullaniciPuani }: Props) {
   const girebilen = acik ? programaGirebilenAlanlar(veri, program) : [];
 
   const detayId = `detay-${program.kod}`;
+  // Ekran okuyucuda hangi satırın düğmesi olduğu anlaşılsın.
+  const tamAd = `${program.ad}, ${uni?.ad ?? program.universiteId}`;
 
   return (
     <article className={`satir-program${rozet ? ` ${rozet.sinif}` : ""}${acik ? " acik" : ""}`}>
@@ -91,8 +93,7 @@ export default function ProgramKarti({ program, veri, kullaniciPuani }: Props) {
             type="button"
             className={`ikon-buton${listede ? " ekli" : ""}`}
             onClick={() => degistir(program.kod)}
-            aria-pressed={listede}
-            aria-label={listede ? "Tercih listesinden çıkar" : "Tercih listesine ekle"}
+            aria-label={`${listede ? "Tercih listesinden çıkar" : "Tercih listesine ekle"}: ${tamAd}`}
             title={listede ? "Listemde" : "Listeme ekle"}
           >
             <YildizIkonu dolu={listede} />
@@ -103,7 +104,7 @@ export default function ProgramKarti({ program, veri, kullaniciPuani }: Props) {
             onClick={() => setAcik((a) => !a)}
             aria-expanded={acik}
             aria-controls={detayId}
-            aria-label={acik ? "Ayrıntıyı gizle" : "Ayrıntıyı göster"}
+            aria-label={`Ayrıntılar: ${tamAd}`}
           >
             ▾
           </button>

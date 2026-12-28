@@ -5,7 +5,7 @@ ozet: 75 bini aşkın kontenjanın üçte ikisi açıköğretimde. Sayısal prog
 etiketler: Veri, Taban Puan
 ---
 
-Bu yazıdaki bütün rakamlar ÖSYM'nin **2025 DGS yerleştirme sonuçlarından** hesaplandı. Sitedeki araçlar artık **2026** sonuçlarını kullanıyor; güncel taban puanlar için [Programlar](/programlar) sayfasına bak.
+Bu yazıdaki bütün rakamlar ÖSYM'nin **2025 DGS yerleştirme sonuçlarından** hesaplandı. Sitedeki araçlar artık **2026** sonuçlarını kullanıyor; güncel taban puanlar için [Programlar](/programlar) sayfasına, iki yılın karşılaştırması için [2026 yazısına](/blog/2026-dgs-rakamlarla) bak.
 
 ## Genel tablo
 
@@ -25,7 +25,7 @@ Açıköğretim programlarının çoğunun taban puanı 156 ile 172 arasında. �
 
 | Puan türü | Program | Kontenjan | Yerleşen | Doluluk | Ortanca taban |
 |---|---|---|---|---|---|
-| SAY | 3.374 | 7.311 | 6.779 | %92,7 | 277,9 |
+| SAY | 3.374 | 7.311 | 6.779 | %92,7 | 277,8 |
 | EA | 2.546 | 9.605 | 6.185 | %64,4 | 222,8 |
 | SÖZ | 1.334 | 4.657 | 2.899 | %62,3 | 243,1 |
 
@@ -39,11 +39,11 @@ Açıköğretim programlarının çoğunun taban puanı 156 ile 172 arasında. �
 |---|---|---|---|---|
 | İşletme | EA | 1.062 | %81 | 215,5 |
 | Hemşirelik | SAY | 1.025 | %100 | 295,7 |
-| İlahiyat | SÖZ | 740 | %100 | 234,3 |
+| İlahiyat | SÖZ | 740 | %100 | 234,1 |
 | İktisat | EA | 695 | %63 | 197,7 |
-| Siyaset Bilimi ve Kamu Yönetimi | EA | 648 | %29 | 207,0 |
-| Gastronomi ve Mutfak Sanatları | SÖZ | 565 | %70 | 241,2 |
-| Fizyoterapi ve Rehabilitasyon | SAY | 508 | %100 | 269,7 |
+| Siyaset Bilimi ve Kamu Yönetimi | EA | 648 | %29 | 206,5 |
+| Gastronomi ve Mutfak Sanatları | SÖZ | 565 | %70 | 241,0 |
+| Fizyoterapi ve Rehabilitasyon | SAY | 508 | %100 | 269,6 |
 | Yönetim Bilişim Sistemleri | EA | 500 | %100 | 256,2 |
 | Uluslararası İlişkiler | EA | 442 | %28 | 203,4 |
 | Bilgisayar Mühendisliği | SAY | 438 | %100 | 312,1 |

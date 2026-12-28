@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { useAdresFiltre } from "@/lib/useAdresFiltre";
 import { useVeri } from "@/lib/useVeri";
 import { alandanGecilebilenler } from "@/lib/data";
 import { universiteSehri } from "@/lib/sehirKonum";
@@ -14,28 +15,24 @@ import { BosSonuc, Hata, Yukleniyor } from "@/components/Durum";
 import ProgramKarti from "@/components/ProgramKarti";
 import SayfaBaslik from "@/components/SayfaBaslik";
 import { VERI_YILI } from "@/lib/seo";
-import type { LisansProgram, PuanTuru } from "@/types";
+import type { LisansProgram } from "@/types";
 
 const SAYFA = 60;
 const DURUMLAR: PuanDurumu[] = ["rahat", "sinirda", "yetmiyor"];
+const FILTRELER = ["puan", "alan", "tur", "sehir", "uni", "ogretim", "durum"] as const;
 
 export default function BolumBul() {
   const { veri, yukleniyor, hata } = useVeri();
-  const [params] = useSearchParams();
   const kayitli = useMemo(sonPuanOku, []);
 
-  const [puan, setPuan] = useState(params.get("puan") ?? "");
-  const [alanId, setAlanId] = useState("");
-  const [puanTuru, setPuanTuru] = useState<PuanTuru | "">(
-    (params.get("tur") as PuanTuru | null) ?? ""
-  );
-  const [sehir, setSehir] = useState(params.get("sehir") ?? "");
-  const [uniTuru, setUniTuru] = useState("");
-  const [ogretim, setOgretim] = useState("");
-  const [durumFiltre, setDurumFiltre] = useState<PuanDurumu | "">("");
+  const [filtre, degistir] = useAdresFiltre(FILTRELER);
+  const { puan, alan: alanId, tur: puanTuru, sehir, uni: uniTuru, ogretim } = filtre;
+  const durumFiltre = DURUMLAR.find((d) => d === filtre.durum) ?? "";
   const [limit, setLimit] = useState(SAYFA);
+  // Filtre değişince liste baştan başlasın.
+  useEffect(() => setLimit(SAYFA), [filtre]);
 
-  const elle = puan === "" ? null : Number(puan);
+  const elle = puan === "" || Number.isNaN(Number(puan)) ? null : Number(puan);
   /** Program için karşılaştırılacak puan: elle girilen, yoksa kayıtlı puan. */
   const puaniBul = (p: LisansProgram) => elle ?? turunPuani(kayitli, p.puanTuru);
   const puanVar = elle != null || kayitli != null;
@@ -111,13 +108,13 @@ export default function BolumBul() {
             step="0.01"
             placeholder={kayitli ? "kayıtlı puan" : "örn. 280"}
             value={puan}
-            onChange={(e) => setPuan(e.target.value)}
+            onChange={(e) => degistir({ puan: e.target.value })}
           />
         </label>
 
         <label className="genis">
           Ön lisans alanın
-          <select value={alanId} onChange={(e) => setAlanId(e.target.value)}>
+          <select value={alanId} onChange={(e) => degistir({ alan: e.target.value })}>
             <option value="">Tümü (alan seçilmedi)</option>
             {veri.onlisansAlanlari.map((a) => (
               <option key={a.id} value={a.id}>
@@ -129,7 +126,7 @@ export default function BolumBul() {
 
         <label>
           Puan türü
-          <select value={puanTuru} onChange={(e) => setPuanTuru(e.target.value as PuanTuru | "")}>
+          <select value={puanTuru} onChange={(e) => degistir({ tur: e.target.value })}>
             <option value="">Tümü</option>
             <option value="SAY">Sayısal</option>
             <option value="SÖZ">Sözel</option>
@@ -140,7 +137,7 @@ export default function BolumBul() {
 
         <label>
           Şehir
-          <select value={sehir} onChange={(e) => setSehir(e.target.value)}>
+          <select value={sehir} onChange={(e) => degistir({ sehir: e.target.value })}>
             <option value="">Tümü</option>
             {sehirler.map((s) => (
               <option key={s} value={s}>
@@ -152,7 +149,7 @@ export default function BolumBul() {
 
         <label>
           Üniversite türü
-          <select value={uniTuru} onChange={(e) => setUniTuru(e.target.value)}>
+          <select value={uniTuru} onChange={(e) => degistir({ uni: e.target.value })}>
             <option value="">Tümü</option>
             <option value="Devlet">Devlet</option>
             <option value="Vakıf">Vakıf</option>
@@ -162,7 +159,7 @@ export default function BolumBul() {
 
         <label>
           Öğretim türü
-          <select value={ogretim} onChange={(e) => setOgretim(e.target.value)}>
+          <select value={ogretim} onChange={(e) => degistir({ ogretim: e.target.value })}>
             <option value="">Tümü</option>
             <option value="Örgün">Örgün</option>
             <option value="Açıköğretim">Açıköğretim</option>
@@ -174,16 +171,20 @@ export default function BolumBul() {
       {puanVar ? (
         <div className="durum-sekme" role="group" aria-label="Puan durumuna göre filtrele">
           <button
+            type="button"
             className={durumFiltre === "" ? "aktif" : undefined}
-            onClick={() => setDurumFiltre("")}
+            aria-pressed={durumFiltre === ""}
+            onClick={() => degistir({ durum: "" })}
           >
             Hepsi <span>{temel.length.toLocaleString("tr")}</span>
           </button>
           {DURUMLAR.map((d) => (
             <button
               key={d}
+              type="button"
               className={`${d}${durumFiltre === d ? " aktif" : ""}`}
-              onClick={() => setDurumFiltre(d)}
+              aria-pressed={durumFiltre === d}
+              onClick={() => degistir({ durum: d })}
             >
               {durumEtiket[d]} <span>{sayac[d].toLocaleString("tr")}</span>
             </button>
@@ -196,7 +197,7 @@ export default function BolumBul() {
         </p>
       )}
 
-      <p className="sonuc-sayisi">
+      <p className="sonuc-sayisi" role="status">
         {sonuclar.length.toLocaleString("tr")} program
         {!alanId && <> · daha isabetli sonuç için ön lisans alanını seç</>}
       </p>

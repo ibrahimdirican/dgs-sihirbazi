@@ -138,7 +138,7 @@ function Icerik({
           Bu üniversitede ara
           <input
             type="search"
-            placeholder="örn. bilgisayar, mühendislik fakültesi, 108410336"
+            placeholder="örn. bilgisayar, mühendislik fakültesi"
             value={ara}
             onChange={(e) => setAra(e.target.value)}
           />

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useAdresFiltre } from "@/lib/useAdresFiltre";
 import { useVeri } from "@/lib/useVeri";
 import { alanKodunaProgramlar } from "@/lib/data";
 import { BosSonuc, Hata, Yukleniyor } from "@/components/Durum";
@@ -8,7 +9,7 @@ import AramaliSecim from "@/components/AramaliSecim";
 import { VERI_YILI } from "@/lib/seo";
 import type { VeriSeti } from "@/types";
 
-type Yon = "onlisanstan" | "lisanstan";
+const FILTRELER = ["yon", "alan", "lisans"] as const;
 
 const puanTuruEtiket: Record<string, string> = {
   SAY: "Sayısal",
@@ -19,9 +20,9 @@ const puanTuruEtiket: Record<string, string> = {
 
 export default function GecisTablosu() {
   const { veri, yukleniyor, hata } = useVeri();
-  const [yon, setYon] = useState<Yon>("onlisanstan");
-  const [alanId, setAlanId] = useState("");
-  const [lisansKodu, setLisansKodu] = useState("");
+  const [filtre, degistir] = useAdresFiltre(FILTRELER);
+  const { alan: alanId, lisans: lisansKodu } = filtre;
+  const yon = filtre.yon === "lisanstan" ? "lisanstan" : "onlisanstan";
 
   if (yukleniyor) return <Yukleniyor />;
   if (hata || !veri) return <Hata mesaj={hata ?? "Veri yok"} />;
@@ -43,16 +44,20 @@ export default function GecisTablosu() {
         .
       </div>
 
-      <div className="segment">
+      <div className="segment" role="group" aria-label="Arama yönü">
         <button
+          type="button"
           className={yon === "onlisanstan" ? "aktif" : undefined}
-          onClick={() => setYon("onlisanstan")}
+          aria-pressed={yon === "onlisanstan"}
+          onClick={() => degistir({ yon: "" })}
         >
           Ön lisans alanından
         </button>
         <button
+          type="button"
           className={yon === "lisanstan" ? "aktif" : undefined}
-          onClick={() => setYon("lisanstan")}
+          aria-pressed={yon === "lisanstan"}
+          onClick={() => degistir({ yon: "lisanstan" })}
         >
           Lisans alanından
         </button>
@@ -62,17 +67,14 @@ export default function GecisTablosu() {
         <OnlisanstanGorunum
           veri={veri}
           alanId={alanId}
-          setAlanId={setAlanId}
+          setAlanId={(alan) => degistir({ alan })}
         />
       ) : (
         <LisanstanGorunum
           veri={veri}
           lisansKodu={lisansKodu}
-          setLisansKodu={setLisansKodu}
-          onAlanSec={(id) => {
-            setYon("onlisanstan");
-            setAlanId(id);
-          }}
+          setLisansKodu={(lisans) => degistir({ lisans })}
+          onAlanSec={(id) => degistir({ yon: "", alan: id })}
         />
       )}
     </>
@@ -165,7 +167,12 @@ function LisansAlanKarti({
           </p>
         </div>
       </div>
-      <button className="baglanti-buton" onClick={() => setAcik((a) => !a)}>
+      <button
+        type="button"
+        className="baglanti-buton"
+        aria-expanded={acik}
+        onClick={() => setAcik((a) => !a)}
+      >
         {acik ? "Üniversiteleri gizle" : "Bu programı hangi üniversiteler veriyor?"}
       </button>
       {acik &&

@@ -55,7 +55,7 @@ export default function Layout() {
               <small>Dikey geçiş aracı</small>
             </span>
           </NavLink>
-          <nav className="menu">
+          <nav className="menu" aria-label="Ana menü">
             {linkler.map((l) => (
               <NavLink
                 key={l.to}

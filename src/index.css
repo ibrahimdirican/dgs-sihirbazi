@@ -1839,10 +1839,13 @@ main:focus {
   height: auto;
   border-radius: var(--r);
 }
+.yazi-govde .tablo-sar {
+  overflow-x: auto;
+  margin: 0 0 1.2em;
+}
 .yazi-govde table {
   width: 100%;
   border-collapse: collapse;
-  margin: 0 0 1.2em;
   font-size: 0.95rem;
 }
 .yazi-govde th,

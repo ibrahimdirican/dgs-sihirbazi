@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useAdresFiltre } from "@/lib/useAdresFiltre";
 import { useVeri } from "@/lib/useVeri";
 import { BosSonuc, Hata, Yukleniyor } from "@/components/Durum";
 import ProgramKarti from "@/components/ProgramKarti";
@@ -8,6 +9,7 @@ import { universiteSehri } from "@/lib/sehirKonum";
 import type { LisansProgram, VeriSeti } from "@/types";
 
 const LIMIT = 120;
+const FILTRELER = ["ara", "sehir", "uni", "grup"] as const;
 
 /** Hızlı arama düğmeleri: veride en çok programı olan bölümler (parantezli ekler hariç). */
 function enCokBolumler(programlar: LisansProgram[], adet = 10): string[] {
@@ -24,11 +26,12 @@ function enCokBolumler(programlar: LisansProgram[], adet = 10): string[] {
 
 export default function Programlar() {
   const { veri, yukleniyor, hata } = useVeri();
-  const [ara, setAra] = useState("");
-  const [uniId, setUniId] = useState("");
-  const [sehir, setSehir] = useState("");
-  const [gruplu, setGruplu] = useState(true);
+  const [filtre, degistir] = useAdresFiltre(FILTRELER);
+  const { ara, uni: uniId, sehir } = filtre;
+  const gruplu = filtre.grup !== "yok";
   const [limit, setLimit] = useState(LIMIT);
+  // Filtre değişince liste baştan başlasın.
+  useEffect(() => setLimit(LIMIT), [filtre]);
 
   const q = ara.trim().toLocaleLowerCase("tr");
   const aktifFiltre = q.length >= 2 || uniId !== "" || sehir !== "";
@@ -47,6 +50,7 @@ export default function Programlar() {
   const filtreli = useMemo(() => {
     if (!veri || !aktifFiltre) return [];
     const uniById = new Map(veri.universiteler.map((u) => [u.id, u]));
+    const kelimeler = q.split(/\s+/);
     return veri.lisansProgramlari.filter((p) => {
       if (uniId && p.universiteId !== uniId) return false;
       if (sehir && sehirById.get(p.universiteId) !== sehir) return false;
@@ -56,7 +60,7 @@ export default function Programlar() {
         `${p.ad} ${p.fakulte} ${u?.ad ?? ""} ${sehirById.get(p.universiteId) ?? ""} ${p.kod}`.toLocaleLowerCase(
           "tr"
         );
-      return havuz.includes(q);
+      return kelimeler.every((k) => havuz.includes(k));
     });
   }, [veri, q, uniId, sehir, sehirById, aktifFiltre]);
 
@@ -78,17 +82,14 @@ export default function Programlar() {
           Ara
           <input
             type="search"
-            placeholder="örn. bilgisayar mühendisliği, İstanbul, 102210277"
+            placeholder="örn. bilgisayar mühendisliği, İstanbul, 106510077"
             value={ara}
-            onChange={(e) => {
-              setAra(e.target.value);
-              setLimit(LIMIT);
-            }}
+            onChange={(e) => degistir({ ara: e.target.value })}
           />
         </label>
         <label>
           Şehir
-          <select value={sehir} onChange={(e) => setSehir(e.target.value)}>
+          <select value={sehir} onChange={(e) => degistir({ sehir: e.target.value })}>
             <option value="">Tümü</option>
             {sehirler.map((s) => (
               <option key={s} value={s}>
@@ -99,7 +100,7 @@ export default function Programlar() {
         </label>
         <label>
           Üniversite
-          <select value={uniId} onChange={(e) => setUniId(e.target.value)}>
+          <select value={uniId} onChange={(e) => degistir({ uni: e.target.value })}>
             <option value="">Tümü</option>
             {veri.universiteler.map((u) => (
               <option key={u.id} value={u.id}>
@@ -112,7 +113,7 @@ export default function Programlar() {
           <input
             type="checkbox"
             checked={gruplu}
-            onChange={(e) => setGruplu(e.target.checked)}
+            onChange={(e) => degistir({ grup: e.target.checked ? "" : "yok" })}
           />
           Üniversiteye göre grupla
         </label>
@@ -125,10 +126,8 @@ export default function Programlar() {
             key={b}
             type="button"
             className={ara === b ? "aktif" : undefined}
-            onClick={() => {
-              setAra(ara === b ? "" : b);
-              setLimit(LIMIT);
-            }}
+            aria-pressed={ara === b}
+            onClick={() => degistir({ ara: ara === b ? "" : b })}
           >
             {b}
           </button>
@@ -153,7 +152,7 @@ export default function Programlar() {
         <BosSonuc mesaj="Eşleşen program yok." />
       ) : (
         <>
-          <p className="sonuc-sayisi">
+          <p className="sonuc-sayisi" role="status">
             {filtreli.length.toLocaleString("tr")} program
             {limit < filtreli.length ? ` · ilk ${limit} gösteriliyor` : ""}
           </p>
