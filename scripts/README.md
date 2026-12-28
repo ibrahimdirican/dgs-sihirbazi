@@ -14,11 +14,11 @@ yayımladığı resmî PDF'ler.
 
 | Dosya | Kaynak | İçerik |
 |---|---|---|
-| `minmax-2025.pdf` | osym.gov.tr → "2025-DGS Yerleştirme Sonuçlarına İlişkin En Küçük ve En Büyük Puanlar" | Program bazında taban/tavan puan, kontenjan, yerleşen |
+| `minmax-2026.pdf` | osym.gov.tr → "2026-DGS Yerleştirme Sonuçlarına İlişkin En Küçük ve En Büyük Puanlar" | Program bazında taban/tavan puan, kontenjan, yerleşen |
 | `tablo1-2026.pdf` | "2026-DGS Tercih Bilgileri ve Tablolar" → TABLO-1 | Kontenjan, öğr. süresi, bakınızlar, **lisans alan kodu** |
 | `tablo1-kosullar-2026.pdf` | Aynı sayfa → "TABLO-1 Koşul ve Açıklamaları" | Bk. N açıklama metinleri |
 | `tablo2-2026.pdf` | Aynı sayfa → TABLO-2 | Ön lisans alanı → geçilebilecek lisans programları |
-| `sayisalbilgiler-2025.pdf` | "2025-DGS Yerleştirme Sonuçlarına İlişkin Sayısal Bilgiler" | (ops.) toplam aday/kontenjan |
+| `sayisalbilgiler-2026.pdf` | "2026-DGS Yerleştirme Sonuçlarına İlişkin Sayısal Bilgiler" | Resmî toplamlar: sonucu bununla karşılaştır |
 
 **İndirme notu:** `dokuman.osym.gov.tr` tarayıcı benzeri header ister. Yoksa
 403 döner:
@@ -39,7 +39,11 @@ npm run data:parse              # public/data/*.json yeniden üretilir
 
 `scripts/osym-parser.mjs`:
 
-- **minmax** → `pdf-parse` (düz metin, satır regex). ~7300 program.
+- **minmax** → `pdf2json` (sütun koordinatları). 2026'da PDF'in düzeni değişti:
+  üniversite, fakülte ve bölüm tek metin, "/" ayracı yok. Fakülte ve bölüm adı
+  Tablo-1'den alınır; ikisi aynı yılın dosyası olmalı. Kontenjan, puan türü ve
+  ad iki belgede uyuşmazsa "uyuşmazlık" uyarısı basılır; uyarı varken yayımlama.
+  Yıl değişince `YIL_SONUC` / `YIL_KILAVUZ` ve `src/lib/seo.ts` → `VERI_YILI`.
 - **tablo1** → `pdf2json` (x/y koordinat; "Bakınızlar" ayrı sütun olduğu için
   düz metindeki kont/bakınız belirsizliği çözülür).
 - **tablo2** → `pdf2json` + `Fills` içindeki ince yatay çizgiler (blok
@@ -53,8 +57,9 @@ npm run data:parse              # public/data/*.json yeniden üretilir
   standart sapması) kılavuzda yoktur; şu an 2020-DGS Değerlendirme
   Raporu'ndaki resmî değerler 50 soruya oranlanarak kullanılıyor. ÖSYM daha
   yeni bir rapor yayımlarsa onunla değiştir.
-- **minmax kontenjan/yerleşen** → toplamları `sayisalbilgiler-2025.pdf` ile
-  karşılaştır (2025: 75.723 kontenjan, 56.634 yerleşen).
+- **minmax kontenjan/yerleşen** → toplamları `sayisalbilgiler-2026.pdf` ile
+  karşılaştır (2026: 7.060 program, 72.693 kontenjan, 56.820 yerleşen; birebir).
+  Ekim'deki ek yerleştirme sonuçları dahil değildir.
 
 ## Çıktı şeması
 
@@ -71,7 +76,7 @@ npm run data:parse              # public/data/*.json yeniden üretilir
 ## Bilinen sınırlar
 
 - Bazı üniversitelerin `sehir` alanı boş (isimde "(ŞEHİR)" eki yoksa).
-- 2025 yerleştirme verisi → taban puanlar 2025; 2026 kontenjanları Tablo-1'den.
+- Taban puanlar 2026 ana yerleştirmesinden; ek yerleştirme dahil değil.
 - Geçmiş yıl taban puan serisi yok (`gecmis: []`).
 - Açıköğretim DGS geçiş listesi (Tablo-2 ek bölümü) dahil değil.
 

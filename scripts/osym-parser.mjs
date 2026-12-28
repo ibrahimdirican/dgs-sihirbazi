@@ -6,11 +6,11 @@
  * veri doğrudan ÖSYM'nin yayımladığı resmî PDF'lerden üretilir. Kaynak
  * dosyalar scripts/kaynak/ altında (repoya eklenmez, bkz. .gitignore):
  *
- *   minmax-2025.pdf          -> 2025-DGS yerleştirme: taban/tavan puan, kont, yerleşen
+ *   minmax-2026.pdf          -> 2026-DGS yerleştirme: taban/tavan puan, kont, yerleşen
  *   tablo1-2026.pdf          -> 2026 kontenjan, öğr. süresi, bakınızlar, lisans alan kodu
  *   tablo1-kosullar-2026.pdf -> koşul/açıklama metinleri (Bk. N)
  *   tablo2-2026.pdf          -> ön lisans alanı -> geçilebilecek lisans programları
- *   sayisalbilgiler-2025.pdf -> (kullanılmıyor; hesaplama.json elle tutulur)
+ *   sayisalbilgiler-2026.pdf -> (kullanılmıyor; hesaplama.json elle tutulur)
  *
  * KULLANIM:  npm run data:parse
  * Çıktı: public/data/*.json
@@ -33,7 +33,7 @@ const KOK = join(__dirname, "..");
 const KAYNAK = join(__dirname, "kaynak");
 const CIKTI = join(KOK, "public", "data");
 
-const YIL_SONUC = 2025; // minmax dosyasının yılı
+const YIL_SONUC = 2026; // minmax dosyasının yılı
 const YIL_KILAVUZ = 2026; // tablo-1/2 kılavuz yılı
 
 // ---------------------------------------------------------------------------
@@ -117,42 +117,8 @@ function kolon(cells, xMin, xMax) {
 }
 
 // ---------------------------------------------------------------------------
-// 1. minmax-2025.pdf  ->  program listesi (taban/tavan/kont/yerleşen)
+// 1. minmax-2026.pdf  ->  program listesi (taban/tavan/kont/yerleşen)
 // ---------------------------------------------------------------------------
-
-const PUAN_TURU_RE = "SAY|SÖZ|EA|DİL";
-
-function intBlobCoz(blobHam, ipucuKont, yerUygun = () => true) {
-  // blob = kont + yerleşen + boş (bitişik). boş = kont - yerleşen.
-  // Binlik ayıracı nokta olabilir ("2.000") -> kaldır.
-  const blob = blobHam.replace(/\./g, "");
-  const adaylar = [];
-  const enUzun = Math.min(5, blob.length - 2);
-  for (let a = 1; a <= enUzun; a++)
-    for (let b = 1; b <= enUzun; b++) {
-      if (a + b >= blob.length) continue;
-      // Baştaki sıfır geçersiz: "2.0001.001999" (2000|1001|999) noktasız
-      // "20001001999" olur ve "2000|1|001999" de aritmetiği tutturur.
-      const parca = [blob.slice(0, a), blob.slice(a, a + b), blob.slice(a + b)];
-      if (parca.some((s) => s.length > 1 && s[0] === "0")) continue;
-      const kont = Number(blob.slice(0, a));
-      const yer = Number(blob.slice(a, a + b));
-      const bos = Number(blob.slice(a + b));
-      if (Number.isNaN(kont) || Number.isNaN(yer) || Number.isNaN(bos)) continue;
-      if (yer > kont) continue;
-      if (kont - yer !== bos) continue;
-      if (!yerUygun(yer)) continue;
-      adaylar.push({ kont, yer, bos });
-    }
-  if (adaylar.length === 0) return null;
-  if (ipucuKont != null) {
-    const m = adaylar.find((c) => c.kont === ipucuKont);
-    if (m) return m;
-  }
-  // en makul: en büyük kontenjan
-  adaylar.sort((x, y) => y.kont - x.kont);
-  return adaylar[0];
-}
 
 function ogretimTuru(ad) {
   if (/açıköğretim/i.test(ad)) return "Açıköğretim";
@@ -161,60 +127,107 @@ function ogretimTuru(ad) {
   return "Örgün";
 }
 
-async function parseMinmax(kontIpucu) {
-  const yol = join(KAYNAK, "minmax-2025.pdf");
-  if (!(await varMi(yol))) return null;
-  const { text } = await pdfParse(await readFile(yol));
-  // satır sonu ya tek "----" (kimse yerleşmedi) ya da {enKüçük}{enBüyük}
-  // (her biri 3 tam + 5 ondalık: "193,71268").
-  const satirRe = new RegExp(
-    `^(\\d{9})(.+?)(${PUAN_TURU_RE})([\\d.]{1,16})(?:----|(\\d{3},\\d{5})(\\d{3},\\d{5}))$`
+const tekBosluk = (s) => s.replace(/\s+/g, " ").trim();
+
+/**
+ * "FEN-EDEBİYAT FAKÜLTESİ" -> "Fen-Edebiyat Fakültesi". 2026'dan beri PDF'ler
+ * fakülteyi büyük harfle yazıyor; önceki verideki yazım varsa o kullanılır.
+ */
+function fakulteYazimi(ad, bilinen) {
+  return (
+    bilinen.get(ad.toLocaleUpperCase("tr")) ??
+    ad.replace(/\p{L}+/gu, (k) => {
+      if (k !== k.toLocaleUpperCase("tr")) return k; // "(Kahta)" gibi zaten düzgün
+      if (k === "VE" || k === "İLE") return k.toLocaleLowerCase("tr");
+      return k.charAt(0) + k.slice(1).toLocaleLowerCase("tr");
+    })
   );
+}
+
+/**
+ * Sayılar ayrı sütunlardan okunur. PDF'te ad alanı tek parçadır:
+ *   "ÜNİVERSİTE (ŞEHİR) FAKÜLTE Bölüm (Burslu)"
+ * Fakülte ve bölüm Tablo-1'den bilindiği için sondan çıkarılır, kalan
+ * üniversitedir. Uymayan satır sessizce geçilmez, hata sayılır.
+ */
+async function parseMinmax(t1) {
+  const yol = join(KAYNAK, `minmax-${YIL_SONUC}.pdf`);
+  if (!(await varMi(yol))) return null;
+  if (!t1) throw new Error("minmax için tablo1 PDF'i de gerekli (fakülte ve bölüm adları)");
+
+  const bilinen = new Map(
+    ((await mevcut("lisans-programlari.json")) ?? []).map((p) => [
+      p.fakulte.toLocaleUpperCase("tr"),
+      p.fakulte,
+    ])
+  );
+  // Bazı adlarda şehir eki bir yıl var, bir yıl yok ("ANKARA BİLİM ÜNİVERSİTESİ
+  // (ANKARA)"). Önceki veride olan ad korunur ki sayfa adresleri değişmesin.
+  const eskiUni = new Map(
+    ((await mevcut("universiteler.json")) ?? []).map((u) => [uniAnahtar(u.ad), u.ad])
+  );
+  const sayi = (s) => (/^\d[\d.]*$/.test(s) ? Number(s.replace(/\./g, "")) : NaN);
+  const puan = (s) => (/^\d{3},\d{5}$/.test(s) ? Number(s.replace(",", ".")) : null);
+
   const programlar = [];
   const uniAdlari = new Set();
-  let atlanan = 0;
-  for (const ham of text.split("\n")) {
-    const satir = ham.trim();
-    if (!/^\d{9}/.test(satir)) continue;
-    const m = satirRe.exec(satir);
-    if (!m) {
-      atlanan++;
-      if (atlanan <= 5) console.warn("  ! minmax eşleşmedi:", satir.slice(0, 80));
-      continue;
+  const hatalar = [];
+  for (const sf of await pdf2jsonSayfalar(yol)) {
+    for (const { cells } of sf.satirlar) {
+      const kod = kolon(cells, 0, 5);
+      if (!/^\d{9}$/.test(kod)) continue;
+      const hamAd = tekBosluk(kolon(cells, 5, 34));
+      const puanTuru = kolon(cells, 34, 37);
+      const kont = sayi(kolon(cells, 37, 39.2));
+      const yer = sayi(kolon(cells, 39.2, 41.5));
+      const bos = sayi(kolon(cells, 41.5, 42.95));
+      const kucuk = puan(kolon(cells, 42.95, 45.5));
+      const buyuk = puan(kolon(cells, 45.5, 50));
+      const t = t1.kodMap.get(kod);
+
+      if (!t) {
+        hatalar.push(`${kod}: Tablo-1'de yok`);
+        continue;
+      }
+      if (!(kont - yer === bos)) hatalar.push(`${kod}: ${kont} - ${yer} != ${bos}`);
+      if ((yer > 0) !== (kucuk != null && buyuk != null))
+        hatalar.push(`${kod}: ${yer} yerleşen ama puan ${kucuk}/${buyuk}`);
+      if (kucuk > buyuk) hatalar.push(`${kod}: taban tavandan büyük`);
+      if (t.kontenjan !== kont)
+        hatalar.push(`${kod}: kontenjan Tablo-1'de ${t.kontenjan}, sonuçta ${kont}`);
+      if (t.puanTuru !== puanTuru) hatalar.push(`${kod}: puan türü ${t.puanTuru}/${puanTuru}`);
+      if (!hamAd.endsWith(t.ad)) {
+        hatalar.push(`${kod}: ad uymuyor: "${hamAd}" / "${t.ad}"`);
+        continue;
+      }
+      let uniAd = hamAd.slice(0, -t.ad.length).trim();
+      if (t.fakulte && uniAd.endsWith(t.fakulte)) uniAd = uniAd.slice(0, -t.fakulte.length).trim();
+      uniAd = eskiUni.get(uniAnahtar(uniAd)) ?? uniAd;
+
+      uniAdlari.add(uniAd);
+      programlar.push({
+        kod,
+        universiteAd: uniAd,
+        fakulte: fakulteYazimi(t.fakulte ?? "", bilinen),
+        ad: t.ad,
+        puanTuru,
+        ogretimTuru: ogretimTuru(t.ad),
+        guncel: {
+          yil: YIL_SONUC,
+          kontenjan: kont,
+          yerlesen: yer,
+          tabanPuan: kucuk,
+          tavanPuan: buyuk,
+          basariSirasi: null,
+        },
+        gecmis: [],
+      });
     }
-    const [, kod, adBlok, puanTuru, blob, kucuk, buyuk] = m;
-    const parcalar = adBlok.split("/").map((s) => s.trim());
-    if (parcalar.length < 2) continue;
-    const uniAd = parcalar[0];
-    const fakulte = parcalar[1];
-    const ad = parcalar.slice(2).join(" / ") || fakulte;
-    // Puanlar yerleşen sayısını sınırlar ve "11110" gibi belirsiz blokları
-    // çözer (11|1|10 mu 11|11|0 mı?): puan yoksa kimse yerleşmedi, en küçük
-    // = en büyükse büyük olasılıkla tek kişi, farklıysa en az iki kişi.
-    const yerUygun = !kucuk ? (y) => y === 0 : kucuk !== buyuk ? (y) => y >= 2 : (y) => y >= 1;
-    const bilgi = intBlobCoz(blob, kontIpucu?.get(kod)?.kont, yerUygun);
-    if (!bilgi) console.warn("  ! minmax sayı bloğu çözülemedi:", kod, blob);
-    if (!bilgi) continue;
-    uniAdlari.add(uniAd);
-    programlar.push({
-      kod,
-      universiteAd: uniAd,
-      fakulte,
-      ad,
-      puanTuru,
-      ogretimTuru: ogretimTuru(ad),
-      guncel: {
-        yil: YIL_SONUC,
-        kontenjan: bilgi.kont,
-        yerlesen: bilgi.yer,
-        tabanPuan: kucuk ? Number(kucuk.replace(",", ".")) : null,
-        tavanPuan: buyuk ? Number(buyuk.replace(",", ".")) : null,
-        basariSirasi: null,
-      },
-      gecmis: [],
-    });
   }
-  if (atlanan) console.warn(`  ! minmax: ${atlanan} satır ayrıştırılamadı`);
+  if (hatalar.length) {
+    console.warn(`  ! minmax: ${hatalar.length} uyuşmazlık`);
+    hatalar.slice(0, 40).forEach((h) => console.warn("    ", h));
+  }
   return { programlar, uniAdlari };
 }
 
@@ -229,6 +242,7 @@ async function parseTablo1() {
   const sayfalar = await pdf2jsonSayfalar(yol);
   const kodMap = new Map();
   const uniTur = new Map(); // uniAd (parenli, tür eki atılmış) -> "Devlet"|"Vakıf"|"KKTC"
+  let fakulte = null;
   const uniTurRe = /^(.*?)\s*\((Devlet|Vakıf|KKTC.*?)\s*Üniversitesi\)\s*$/;
 
   for (const sf of sayfalar) {
@@ -245,13 +259,23 @@ async function parseTablo1() {
         }
       }
 
-      if (!kodHucre) continue;
+      // Her sayfanın ilk satırında görünmeyen bir üniversite başlığı (belgenin
+      // ilk üniversitesi) asıl satırla üst üste durur; ada karışmasın.
+      const metin = tekBosluk(metin5.filter((m) => !uniTurRe.test(m.trim())).join(" "));
+      if (!kodHucre) {
+        // Kod içermeyen satır: üniversite ya da fakülte başlığı (y<5 tablo başlığı).
+        if (cells[0].y > 5 && metin) fakulte = metin;
+        continue;
+      }
       const kod = kodHucre.s;
       const sure = Number(kolon(cells, 21, 23)) || 4;
-      const bakBlok = kolon(cells, 27.5, 31.5); // "22,23,24" gibi
+      const bakBlok = kolon(cells, 26.5, 31.5); // "22,23,24" gibi; uzun liste sola taşar
       const alanKodu = kolon(cells, 31.5, 34);
-      const kont = Number(kolon(cells, 24.5, 27.5)) || null;
+      const kont = Number(kolon(cells, 24.5, 26.5)) || null;
       kodMap.set(kod, {
+        ad: metin,
+        fakulte,
+        puanTuru: kolon(cells, 23, 24.5),
         ogrSuresi: sure,
         kontenjan: kont,
         bakinizlar: bakBlok ? bakBlok.split(",").map((s) => s.trim()).filter(Boolean) : [],
@@ -373,11 +397,11 @@ async function parseTablo2() {
 }
 
 // ---------------------------------------------------------------------------
-// 5. sayisalbilgiler-2025.pdf  ->  net ortalama/std (kalibrasyon, best effort)
+// 5. sayisalbilgiler-2026.pdf  ->  net ortalama/std (kalibrasyon, best effort)
 // ---------------------------------------------------------------------------
 
 async function parseSayisalBilgiler() {
-  const yol = join(KAYNAK, "sayisalbilgiler-2025.pdf");
+  const yol = join(KAYNAK, `sayisalbilgiler-${YIL_SONUC}.pdf`);
   if (!(await varMi(yol))) return null;
   const { text } = await pdfParse(await readFile(yol));
   const bul = (etiket) => {
@@ -436,13 +460,13 @@ async function main() {
   console.log("ÖSYM DGS ayrıştırıcı\n");
 
   const t1 = await parseTablo1();
-  const mm = await parseMinmax(t1?.kodMap);
+  const mm = await parseMinmax(t1);
   const kosullarParsed = await parseKosullar();
   const t2 = await parseTablo2();
 
   if (!mm) {
     console.log(
-      "minmax-2025.pdf bulunamadı. scripts/README.md'deki kaynakları indir.\n" +
+      `minmax-${YIL_SONUC}.pdf bulunamadı. scripts/README.md'deki kaynakları indir.\n` +
         "Mevcut örnek JSON'lar korunuyor."
     );
     return;

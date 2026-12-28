@@ -7,7 +7,7 @@ export const SITE_URL = (
   import.meta.env.VITE_SITE_URL ?? "https://dgs-sihirbazi.vercel.app"
 ).replace(/\/$/, "");
 /** public/data içindeki yerleştirme verisinin yılı: başlık ve açıklamalarda geçer. */
-export const VERI_YILI = 2025;
+export const VERI_YILI = 2026;
 
 export interface SayfaMeta {
   baslik: string;

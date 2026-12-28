@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useTercihler } from "@/lib/tercih";
+import { VERI_YILI } from "@/lib/seo";
 
 const linkler: { to: string; etiket: string; end?: boolean }[] = [
   { to: "/puan-hesaplama", etiket: "Puan Hesaplama" },
@@ -88,7 +89,7 @@ export default function Layout() {
         <div className="ic">
           <p>
             Bu araç <strong>resmî değildir</strong>. Veriler ÖSYM DGS
-            kılavuzlarından ve 2025 yerleştirme sonuçlarından derlenir; kesin
+            kılavuzlarından ve {VERI_YILI} yerleştirme sonuçlarından derlenir; kesin
             bilgi için{" "}
             <a href="https://www.osym.gov.tr" target="_blank" rel="noreferrer">
               osym.gov.tr

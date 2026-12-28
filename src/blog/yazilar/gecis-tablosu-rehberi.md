@@ -15,7 +15,7 @@ Sitedeki [Geçiş Tablosu](/gecis-tablosu) sayfası bu tabloyu aranabilir hâle 
 
 ## Rakamlarla geçiş tablosu
 
-2025 kılavuzundaki **795 ön lisans alanına** bakınca:
+2026 kılavuzundaki **795 ön lisans alanına** bakınca:
 
 - Bir ön lisans alanından ortalama (ortanca) **4** farklı lisans alanına geçilebiliyor.
 - **55 alan** için sadece **tek bir** seçenek var.

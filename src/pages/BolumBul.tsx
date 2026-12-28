@@ -13,6 +13,7 @@ import {
 import { BosSonuc, Hata, Yukleniyor } from "@/components/Durum";
 import ProgramKarti from "@/components/ProgramKarti";
 import SayfaBaslik from "@/components/SayfaBaslik";
+import { VERI_YILI } from "@/lib/seo";
 import type { LisansProgram, PuanTuru } from "@/types";
 
 const SAYFA = 60;
@@ -91,7 +92,7 @@ export default function BolumBul() {
       <SayfaBaslik yol="/bolum-bul" no="02" etiket="Bölüm bul" baslik="Puanın nereye yetiyor?">
         Ön lisans alanını seç; o alandan dikey geçebileceğin programları puanına göre{" "}
         <strong>rahat</strong>, <strong>sınırda</strong> (tabanın 10 puan üstüne kadar) ve{" "}
-        <strong>yetmiyor</strong> diye ayırıyoruz. Taban puanlar 2025 yerleştirme sonuçlarıdır.
+        <strong>yetmiyor</strong> diye ayırıyoruz. Taban puanlar {VERI_YILI} yerleştirme sonuçlarıdır.
       </SayfaBaslik>
 
       {elle == null && kayitli && (
@@ -164,7 +165,6 @@ export default function BolumBul() {
           <select value={ogretim} onChange={(e) => setOgretim(e.target.value)}>
             <option value="">Tümü</option>
             <option value="Örgün">Örgün</option>
-            <option value="İkinci Öğretim">İkinci Öğretim</option>
             <option value="Açıköğretim">Açıköğretim</option>
             <option value="Uzaktan">Uzaktan</option>
           </select>

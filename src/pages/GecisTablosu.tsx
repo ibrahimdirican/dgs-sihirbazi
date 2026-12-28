@@ -5,6 +5,7 @@ import { BosSonuc, Hata, Yukleniyor } from "@/components/Durum";
 import ProgramKarti from "@/components/ProgramKarti";
 import SayfaBaslik from "@/components/SayfaBaslik";
 import AramaliSecim from "@/components/AramaliSecim";
+import { VERI_YILI } from "@/lib/seo";
 import type { VeriSeti } from "@/types";
 
 type Yon = "onlisanstan" | "lisanstan";
@@ -170,7 +171,7 @@ function LisansAlanKarti({
       {acik &&
         (programlar.length === 0 ? (
           <p className="alt-bilgi">
-            2025 yerleştirme verisinde bu alanda program yok (yeni açılmış olabilir).
+            {VERI_YILI} yerleştirme verisinde bu alanda program yok (yeni açılmış olabilir).
           </p>
         ) : (
           <div className="kart-liste" style={{ marginTop: 12 }}>

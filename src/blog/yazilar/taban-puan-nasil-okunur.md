@@ -1,11 +1,11 @@
 ---
 baslik: Taban puan nasıl okunur? Tercih yaparken 5 yaygın hata
 tarih: 2026-12-10
-ozet: Taban puan, bir programa yerleşen en düşük puandır; programa girmek için gereken bir eşik değildir. Tercih listesi hazırlarken en sık yapılan hatalar ve 2025 verisinden örnekler.
+ozet: Taban puan, bir programa yerleşen en düşük puandır; programa girmek için gereken bir eşik değildir. Tercih listesi hazırlarken en sık yapılan hatalar ve 2026 verisinden örnekler.
 etiketler: Taban Puan, Tercih, Rehber
 ---
 
-Tercih yaparken herkes önce taban puana bakar. Ama taban puan çoğu zaman sanıldığı şeyi söylemez. Bu yazıdaki örnekler 2025 DGS yerleştirme verisinden.
+Tercih yaparken herkes önce taban puana bakar. Ama taban puan çoğu zaman sanıldığı şeyi söylemez. Bu yazıdaki örnekler 2026 DGS yerleştirme verisinden.
 
 ## Taban puan nedir?
 
@@ -27,24 +27,24 @@ Sitede programlar bu yüzden üç gruba ayrılır:
 
 Bir program kontenjanını dolduramadıysa, tabanı **rekabeti değil, o programı tercih eden en düşük puanlı adayı** gösterir.
 
-2025'te kontenjanı dolan örgün programların ortanca tabanı **263,0** iken, dolmayanlarınki **194,2**. Dolmayan bir programın tabanı düşükse, aslında o puanın da altındaki bir aday yerleşebilirdi.
+2026'da kontenjanı dolan örgün programların ortanca tabanı **260,2** iken, dolmayanlarınki **195,6**. Dolmayan bir programın tabanı düşükse, aslında o puanın da altındaki bir aday yerleşebilirdi.
 
 Bunu görmek için program kartındaki **doluluk** çubuğuna bak: kontenjanın ne kadarının dolduğunu gösterir.
 
 ## Hata 3: Tek kişinin yerleştiği programlara güvenmek
 
-2025'te **2.573 örgün programa tek bir kişi** yerleşti. Bu programlarda taban ve tavan puan aynıdır, ikisi de o tek kişinin puanıdır. Böyle bir taban istatistik açısından çok zayıftır: başka bir yıl çok farklı çıkabilir.
+2026'da **2.266 örgün programa tek bir kişi** yerleşti. Bu programlarda taban ve tavan puan aynıdır, ikisi de o tek kişinin puanıdır. Böyle bir taban istatistik açısından çok zayıftır: başka bir yıl çok farklı çıkabilir.
 
 ## Hata 4: "Taban yok" programları kolay sanmak
 
-**1.334 programa** 2025'te kimse yerleşmedi; sitede "taban yok" görünür. Bunların **667'si vakıf**, **215'i KKTC** üniversitelerinde. Kimsenin yerleşmemesi o yıl kimsenin tercih etmediği anlamına gelir. Bu, programın herkese açık olduğu ya da bir sonraki yıl da boş kalacağı anlamına gelmez.
+**1.218 programa** 2026'da kimse yerleşmedi; sitede taban puanı yerine "—" görünür. Bunların **627'si vakıf**, **182'si KKTC** üniversitelerinde. Kimsenin yerleşmemesi o yıl kimsenin tercih etmediği anlamına gelir. Bu, programın herkese açık olduğu ya da bir sonraki yıl da boş kalacağı anlamına gelmez.
 
-Bu programların yarısından fazlasında (722'sinde) kılavuzda ek koşul var; ücret, burs oranı, öğretim dili gibi. Program kartındaki **koşulları** mutlaka oku.
+Bu programların 917 tanesinde kılavuzda ek koşul var; ücret, burs oranı, öğretim dili gibi. Program kartındaki **koşulları** mutlaka oku.
 
 ## Hata 5: Puan türünü ve geçiş tablosunu unutmak
 
 Her programın bir puan türü (SAY, SÖZ, EA) vardır ve **o programa o türdeki puanınla** yerleşirsin. Ayrıca DGS'de her ön lisans alanı sadece belirli lisans programlarına geçebilir.
 
-Örneğin 2025 kılavuzuna göre **Adalet** ön lisans alanından sadece **Hukuk**'a geçilebiliyor. Hukuk'un örgün programlarında 205 kontenjanın hepsi doldu ve ortanca taban **308,6** oldu.
+Örneğin 2026 kılavuzuna göre **Adalet** ön lisans alanından sadece **Hukuk**'a geçilebiliyor. Hukuk'un örgün programlarında 188 kontenjanın hepsi doldu ve ortanca taban **300,9** oldu.
 
 Kendi alanından nereye geçebileceğini [Geçiş Tablosu](/gecis-tablosu) sayfasından, puanına uygun programları da [Bölüm Bul](/bolum-bul) sayfasından görebilirsin.

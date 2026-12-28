@@ -5,7 +5,7 @@ ozet: 75 bini aşkın kontenjanın üçte ikisi açıköğretimde. Sayısal prog
 etiketler: Veri, Taban Puan
 ---
 
-Bu yazıdaki bütün rakamlar sitenin kullandığı veriden, yani ÖSYM'nin **2025 DGS yerleştirme sonuçlarından** hesaplandı. Aynı verilere [Programlar](/programlar) sayfasından sen de bakabilirsin.
+Bu yazıdaki bütün rakamlar ÖSYM'nin **2025 DGS yerleştirme sonuçlarından** hesaplandı. Sitedeki araçlar artık **2026** sonuçlarını kullanıyor; güncel taban puanlar için [Programlar](/programlar) sayfasına bak.
 
 ## Genel tablo
 
@@ -58,6 +58,6 @@ Siyaset Bilimi ve Kamu Yönetimi ile Uluslararası İlişkiler'de örgün konten
 
 ## Hiç kimsenin yerleşmediği programlar
 
-**1.334 programa** 2025'te DGS ile hiç kimse yerleşmedi. Bu programların taban puanı yok. Sitede bunlar "taban yok" olarak görünür. Taban puanın nasıl okunacağını [ayrı bir yazıda](/blog/taban-puan-nasil-okunur) anlattık.
+**1.334 programa** 2025'te DGS ile hiç kimse yerleşmedi. Bu programların taban puanı yok. Taban puanın nasıl okunacağını [ayrı bir yazıda](/blog/taban-puan-nasil-okunur) anlattık.
 
 > Bu rakamlar bir yılın sonucudur. Kontenjanlar ve tabanlar her yıl değişir; kesin bilgi için ÖSYM'nin o yılki kılavuzuna bak.

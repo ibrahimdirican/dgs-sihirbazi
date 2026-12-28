@@ -46,8 +46,8 @@ npm run preview
 
 `public/data/` içindeki JSON'lar **gerçek ÖSYM verisidir**:
 
-- **~7.300 lisans programı** — 2025 DGS yerleştirme sonuçları (taban/tavan puan,
-  kontenjan, yerleşen), 201 üniversite.
+- **7.060 lisans programı** — 2026 DGS yerleştirme sonuçları (taban/tavan puan,
+  kontenjan, yerleşen), 197 üniversite.
 - **~795 ön lisans alanı** ve Tablo-2 geçiş haritası (ana/örgün bölüm).
 - ÖSYM Tablo-1 koşul/açıklama metinleri (Bk. N).
 
@@ -67,7 +67,7 @@ npm run data:parse   # scripts/kaynak/*.pdf -> public/data/*.json
   `robots.txt`. Bu yüzden "her adresi ana sayfaya yönlendir" kuralı **yoktur**;
   olmayan adresler gerçek 404 döner.
 - **Başlık ve açıklamalar:** `src/lib/seo.ts`. Alan adı değişirse `SITE_URL`,
-  yeni yıl verisi eklenince `VERI_YILI` güncellenmeli.
+  yeni yıl verisi eklenince `VERI_YILI` güncellenmeli (sayfalardaki yıl da oradan gelir).
 - **GitHub Pages:** `VITE_BASE=/depo-adi/ npm run build`.
 
 ## Sorumluluk reddi

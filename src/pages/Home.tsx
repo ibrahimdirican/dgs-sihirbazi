@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { SAYFA_META, useSayfaMeta } from "@/lib/seo";
+import { SAYFA_META, VERI_YILI, useSayfaMeta } from "@/lib/seo";
 import { useUniversiteler, useVeri } from "@/lib/useVeri";
 import { sehirNoktalari } from "@/lib/sehirKonum";
 import SehirPaneli from "@/components/SehirPaneli";
@@ -48,7 +48,7 @@ const araclar = [
 
 const asamalar = [
   { ad: "Yörünge", metin: "Dikey geçişte nereye gidebilirsin?" },
-  { ad: "Yaklaşma", metin: "Ön lisanstan lisansa: 2025 yerleştirme verileriyle." },
+  { ad: "Yaklaşma", metin: `Ön lisanstan lisansa: ${VERI_YILI} yerleştirme verileriyle.` },
   { ad: "Türkiye", metin: "" },
 ];
 
@@ -124,7 +124,7 @@ export default function Home() {
           </Suspense>
 
           <div className="hud">
-            <span className="hud-sol-ust etiket-mono">DGS Sihirbazı / 2025 verisi</span>
+            <span className="hud-sol-ust etiket-mono">DGS Sihirbazı / {VERI_YILI} verisi</span>
             <span className="hud-orta-ust etiket-mono">
               Kaydır ↓
               <button

@@ -7,6 +7,7 @@ import { Hata, Yukleniyor } from "@/components/Durum";
 import type { LisansProgram, VeriSeti } from "@/types";
 import SayfaBaslik from "@/components/SayfaBaslik";
 import { universiteSehri } from "@/lib/sehirKonum";
+import { VERI_YILI } from "@/lib/seo";
 import { durumEtiket, puanDurumu, sonPuanOku, turunPuani, type PuanDurumu } from "@/lib/sonPuan";
 
 const puanTuruEtiket: Record<string, string> = {
@@ -32,6 +33,9 @@ export default function TercihListem() {
 
   if (yukleniyor) return <Yukleniyor />;
   if (hata || !veri) return <Hata mesaj={hata ?? "Veri yok"} />;
+
+  // Yeni yılın verisinde olmayan, eskiden eklenmiş kodlar.
+  const eksikler = kodlar.filter((k) => !programlar.some((pr) => pr.kod === k));
 
   const elle = puan === "" ? null : Number(puan);
   const satirPuani = (pr: LisansProgram) => elle ?? turunPuani(kayitli, pr.puanTuru);
@@ -67,6 +71,16 @@ export default function TercihListem() {
         sunucuya gönderilmez. Bu <strong>resmî tercih değildir</strong>; tercihleri ÖSYM
         sistemine kendin girmelisin.
       </SayfaBaslik>
+
+      {eksikler.length > 0 && (
+        <div className="not-kutu">
+          Listendeki {eksikler.length} program {VERI_YILI} verisinde yok (kod: {eksikler.join(", ")}
+          ). ÖSYM bu programları açmamış ya da kodlarını değiştirmiş olabilir.{" "}
+          <button className="baglanti-buton" onClick={() => eksikler.forEach(cikar)}>
+            Listemden çıkar
+          </button>
+        </div>
+      )}
 
       {programlar.length === 0 ? (
         <div className="durum bos-sonuc">
@@ -147,7 +161,7 @@ export default function TercihListem() {
                   <th>Program</th>
                   <th>Üniversite</th>
                   <th>Tür</th>
-                  <th>Taban '25</th>
+                  <th>Taban '{String(VERI_YILI).slice(2)}</th>
                   {p != null && <th>Durum</th>}
                   <th></th>
                 </tr>
